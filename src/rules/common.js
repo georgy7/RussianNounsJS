@@ -197,19 +197,24 @@ const ok2 = [
     'восток', 'водосток', 'водоток', 'воток',
     'знаток'
 ];
-const okExceptions = [
-    'инок', 'исток',
-    'обморок', 'порок', 'пророк', 'сток', 'урок',
-    // Words with stable О that the heuristic incorrectly drops
+// Suffixes with stable О — compounds match automatically via reversed trie
+// Covers: лжепророк, горе-пророк; полуобморок; взволок, дымоволок, изволок, наволок, переволок, подволок
+const okExceptionsTrie = createReversedTrie([
+    'пророк',   // лжепророк, горе-пророк
+    'обморок',  // полуобморок
+    'волок',    // взволок, дымоволок, изволок, наволок, переволок, подволок
+]);
+// Short words requiring exact match (too broad for trie or single occurrences)
+const okExceptionsExact = new Set([
+    'инок', 'исток', 'порок', 'сток', 'урок',
+    'заток', 'зарок', 'морок', 'алок', 'сулок', 'щелок',
+    'диплодок', 'монокок', 'монегасок', 'абдуразок',
+    'экивок', 'лежебок', 'ничевок',
+    'едок', 'седок',
+    'артишок', 'электрошок', 'ашок',
     'белосток', 'быстроток', 'ливнесток', 'прямоток', 'фототок',
-    'взволок', 'дымоволок', 'изволок', 'наволок', 'переволок', 'подволок',
-    'абдуразок', 'алок', 'амок', 'диплодок', 'монокок', 'монегасок',
-    'заток', 'зарок', 'сулок', 'морок', 'волок', 'щелок',
-    'едок', 'седок', 'экивок', 'лежебок', 'ничевок',
-    'горе-пророк', 'лжепророк', 'полуобморок',
-    // Loan words / non-diminutives with stable О in -шок
-    'артишок', 'электрошок', 'ашок'
-];
+    'амок'
+]);
 // Diminutive suffix with mobile О — О drops before -и in plural
 const okDiminutive = ['ушок'];
 
@@ -220,7 +225,9 @@ export function okWord(lcWord) {
     // Diminutive suffixes: О drops before -и in plural
     if (endsWithAny(lcWord, okDiminutive)) return true;
     // Exceptions: words with stable О (О must NOT drop)
-    if (okExceptions.includes(lcWord)) return false;
+    if (okExceptionsExact.has(lcWord)) return false;
+    // Compound exceptions via reversed trie: suffixes with stable О
+    if (endsWithSuffix(lcWord, okExceptionsTrie)) return false;
     // Suffixes with stable О: compounds, technical terms, loan words — О stays
     if (endsWithAny(lcWord, ok2)) return false;
     // Heuristic: О stays when vowel before the C+ок cluster (e.g. поток, восток)
