@@ -1,5 +1,5 @@
 /*!
-  RussianNounsJS v3.0.0-alpha.2
+  RussianNounsJS v3.0.0-alpha.3-SNAPSHOT
   Copyright (c) 2011-2026 Georgy Ustinov
   Released under the MIT license
 */
@@ -98,18 +98,18 @@ return!!(199680&e)&&fn(r,gn)&&!["новосел","новосёл"].includes(r)||
 ;if(G(t,["зне","жне","гре","спе","мудре"])||z(D(t),3).split("").every(function(n){return C(N,n)})||r.isAName())return e
 ;if("ле"===z(t,2)){var u=B(t,3);return C(O,u)||"л"===u?D(e)+"ь":e}
 return C(O,F(t))&&"и"!==F(t)?C(O,F(D(t)))?R(n,2)+"й":G(r.lower(),["месяц"])?e:R(n,2):e}
-var wn=an(["лапоток","желток","нишок","ришок","ишек"]),_n=["поток","приток","переток","проток","биоток","электроток","восток","водосток","водоток","воток","знаток"],Cn=["инок","исток","обморок","порок","пророк","сток","урок"]
-;function On(n){
-return G(n,["чек","шек"])&&n.length>=6||fn(n,wn)||n.endsWith("ок")&&!n.endsWith("шок")&&!Cn.includes(n)&&!G(n,_n)&&!C(O,B(n,3))&&(C(O,B(n,4))||G(R(n,2),["ст","рт"]))&&n.length>=4
-}function In(n,r,e){return(n.length?n:[!1]).map(function(n){return e(n?P(r):r,n)})}var Nn=0,yn=3,xn={"дочь":"дочерь",
-"мать":"матерь"};function Tn(n,r,e){var t=r.text(),u=r.lower()
-;if(![Nn,yn].includes(e)&&Object.keys(xn).includes(u))return Tn(n,X(r,xn[u]),e);var i=mn(r,u);if(function(n){
+var wn=an(["лапоток","желток","нишок","ришок","ишек"]),_n=["поток","приток","переток","проток","биоток","электроток","восток","водосток","водоток","воток","знаток"],Cn=["инок","исток","обморок","порок","пророк","сток","урок","белосток","быстроток","ливнесток","прямоток","фототок","взволок","дымоволок","изволок","наволок","переволок","подволок","абдуразок","алок","амок","диплодок","монокок","монегасок","заток","зарок","сулок","морок","волок","щелок","едок","седок","экивок","лежебок","ничевок","горе-пророк","лжепророк","полуобморок","артишок","электрошок","ашок"],On=["ушок"]
+;function In(n){
+return!!(G(n,["чек","шек"])&&n.length>=6)||(!!fn(n,wn)||!(!n.endsWith("ок")||n.length<4)&&(!!G(n,On)||!Cn.includes(n)&&(!G(n,_n)&&(!C(O,B(n,3))&&(C(O,B(n,4))||G(R(n,2),["ст","рт"]))))))
+}function Nn(n,r,e){return(n.length?n:[!1]).map(function(n){return e(n?P(r):r,n)})}var yn=0,xn=3,Tn={"дочь":"дочерь",
+"мать":"матерь"};function Mn(n,r,e){var t=r.text(),u=r.lower()
+;if(![yn,xn].includes(e)&&Object.keys(Tn).includes(u))return Mn(n,X(r,Tn[u]),e);var i=mn(r,u);if(function(n){
 return n.endsWith("полночь")||n.startsWith("пол")&&C(134217984,F(n))&&x(n)>=2}(u)&&(i="полу"+i.substring(3)),
-"мя"===z(u,2))switch(e){case Nn:case yn:return t;case 1:case 2:case 5:case 6:return i+"ени";case 4:return i+"енем"
-}else switch(e){case Nn:case yn:return t;case 1:case 2:case 5:case 6:return i+"и";case 4:
-return G(u,["вошь","рожь","церковь"])?t+"ю":i+"ью"}}function Mn(n,r,e){var t=r.text(),u=r.lower()
-;if(u.endsWith("путь"))return 4===e?D(t)+"ём":Tn(n,r,e);if(!u.endsWith("дитя"))throw new Error("unsupported");switch(e){
-case 0:case 3:return t;case 1:case 2:case 5:case 6:return t+"ти";case 4:return[t+"тей",t+"тею"]}}function Un(n,r,e){
+"мя"===z(u,2))switch(e){case yn:case xn:return t;case 1:case 2:case 5:case 6:return i+"ени";case 4:return i+"енем"
+}else switch(e){case yn:case xn:return t;case 1:case 2:case 5:case 6:return i+"и";case 4:
+return G(u,["вошь","рожь","церковь"])?t+"ю":i+"ью"}}function Un(n,r,e){var t=r.text(),u=r.lower()
+;if(u.endsWith("путь"))return 4===e?D(t)+"ём":Mn(n,r,e);if(!u.endsWith("дитя"))throw new Error("unsupported");switch(e){
+case 0:case 3:return t;case 1:case 2:case 5:case 6:return t+"ти";case 4:return[t+"тей",t+"тею"]}}function jn(n,r,e){
 var t=r.text(),u=r.lower(),i=mn(r,u),s=U(i),a=D(t),f=D(u),c=function(){return"я"===F(u)},h=function(){
 return u.endsWith("ая")&&!(2===x(u)||C(O,F(s)))},o=function(){return u.endsWith("яя")&&!(2===x(u)||C(O,F(s)))
 },l=["жая","шая"];switch(e){case 0:return t;case 1:
@@ -118,12 +118,12 @@ return o()||G(u,l)?i+"ей":h()?i+"ой":r.isASurname()&&!u.endsWith("да")?a+"
 return o()||G(u,l)?i+"ей":h()?i+"ой":r.isASurname()&&!u.endsWith("да")?a+"ой":"ия"===z(u,2)?a+"и":u.endsWith("ничья")?a+"ей":a+"е"
 ;case 3:return h()?i+"ую":o()?i+"юю":c()?a+"ю":a+"у";case 4:
 return o()||G(u,l)?i+"ею":h()?[i+"ой",i+"ою"]:c()||q("жшчщц",F(s))&&!n.sd.hasStressedEndingSingular(r,e).includes(!0)?"и"===F(f)?a+"ей":[a+"ей",a+"ею"]:[a+"ой",a+"ою"]
-}}var jn=an(["ов","ев","ёв","ин","ын"]),Ln=function(n,r){for(var e=r,t=0;t<n.length;t++){var u=n.charCodeAt(t),i=e
-;(e=new Map).set(u,i)}return e}("ы",jn);function kn(n){return n.filter(function(r,e){return n.indexOf(r)===e})}
-function Vn(n){var r=1&n.lower().includes("ё");return 4294967296*((65535&n._flags)<<1|r)+n._hash}
-var Pn=Object.freeze(function(){var n=new Map,r={gender:s.MASCULINE},e={gender:s.MASCULINE,animate:!0}
+}}var Ln=an(["ов","ев","ёв","ин","ын"]),kn=function(n,r){for(var e=r,t=0;t<n.length;t++){var u=n.charCodeAt(t),i=e
+;(e=new Map).set(u,i)}return e}("ы",Ln);function Vn(n){return n.filter(function(r,e){return n.indexOf(r)===e})}
+function Pn(n){var r=1&n.lower().includes("ё");return 4294967296*((65535&n._flags)<<1|r)+n._hash}
+var Rn=Object.freeze(function(){var n=new Map,r={gender:s.MASCULINE},e={gender:s.MASCULINE,animate:!0}
 ;function t(r,e,t,u,i){for(var s=u.split(","),a=i instanceof Array?i:[2],f=0;f<s.length;f++){var c=s[f];r.text=c
-;var h=Vn(H.create(r)),o=n.get(h);o||(o=[],n.set(h,o));for(var d=0;d<t.length;d++)for(var E=t[d],S=0;S<a.length;S++){
+;var h=Pn(H.create(r)),o=n.get(h);o||(o=[],n.set(h,o));for(var d=0;d<t.length;d++)for(var E=t[d],S=0;S<a.length;S++){
 var p=a[S];o.push(l(E,p,e))}}}var u=[o.V],i=[o.VO],a=[o.NA];t(r,f(0),u,"мозг,пруд,стог,таз,год"),t(r,f(0),i,"рот"),
 t(r,f(4),u,"год"),
 t(r,f(0),u,"гроб"),t(r,f(0),i,"гроб",[1]),t(r,f(1),u,"ад,бор,лес,порт,аэропорт,рай,сад,детсад,тыл,низ,хлев"),
@@ -137,46 +137,46 @@ t(r,f(8),a,"дух,плав"),t(r,f(10)|f(12),a,"газ"),t(r,f(0),u,"глаз,�
 t(r,f(5),a,"глаз,лоб,нос,шкаф,холм");var h="бок,верх,зад,угол";return t(r,f(1),u,h),t(r,f(5),a,h),
 t(r,f(1)|f(13),u,"край"),t(r,f(5)|f(13),a,"край"),t(r,f(3),a,"лёд,мох,снег"),t(r,f(6),i,"лёд,лён,мох"),
 t(r,f(6),u,"снег"),n
-}()),Rn=new Set("клей,чай,дом,дух,дым,дымок,газ,год,горошек,жар,жир,квас,пар,пыл,род,рост,сахар,свет,сироп,смех,снег,снежок,сок,сор,спор,срок,соус,спирт,страх,суп,сыр,табак,творог,толк,торф,туман,убыток,укроп,уксус,ход,цемент,чеснок,шаг,шик,шиповник,шоколад,шорох,шум,яд".split(",")),zn=new Z
-;Rn.forEach(function(n){return zn.addInteger(M(n))})
-;var Dn=an(["й","ие","иё"]),Fn=an(["воробей","муравей","ручей","соловей","улей"]),Bn=an(["мой","ной","дой","шой","жой","рзой","осой","хой","латой","витой","литой","питой","житой","отой","утой","ятой","лагой","рагой","огой","угой","лубой","любой","илой","ылой","злой","малой","овой","евой","живой","ской","акой","укой","нний","ский","йкий","цкий","зкий","ткий","лкий","мкий","хкий","оркий","аркий","яркий","ький","ёкий","бокий","оокий","cокий","токий","ликий","дикий","укий","ыкий","який","пкий","дкий","бкий","нкий","жкий","чкий","гкий","овкий","авкий"])
-;function qn(n,r){return"ый"===z(r,2)||(r.endsWith("кривой")||fn(r,Bn))&&x(r)>=2}
-var Gn,Hn=an(["ий","ие","чье","тье","дье","вье","бье","жалованье","енье","ружье","божье","верье","мужье"]),Jn=an(["вое","лое","мое","ное","рое","тое","той","ый"])
-;function Xn(n,r,e){
-var t=r.text(),u=r.lower(),i=F(u),s=n.sd.hasStressedEndingSingular(r,e),a=mn(r,u,s[0]),f=D(t),c=Kn(u)
-;c&&(a="полу"+a.substring(3),f="полу"+f.substring(3));var h=U(a),o=function(){return c&&u.endsWith("я")||Zn(u)
-},l=fn(u,Dn),E=function(){return fn(u,Fn)?D(f)+L("ь",F(f)):f},S=function(){return q("чщ",F(h))};function p(n){
-return!r.isAnimate()&&zn.hasInteger(r._hash)&&Rn.has(u)&&("й"===i?n.push(D(t)+L("ю",F(t))):n=n.concat(In(s,a,function(n){
-return n+L("у",F(n))}))),n}switch(e){case 0:return t;case 1:switch(i){case"и":case"ы":if(c)return Yn(n,r,e,u);break
-;case"й":case"е":if(l&&r.isASurname()||qn(0,u)||fn(u,cn))return a+"ого";if(fn(u,ln)||u.endsWith("ее"))return a+"его"
+}()),zn=new Set("клей,чай,дом,дух,дым,дымок,газ,год,горошек,жар,жир,квас,пар,пыл,род,рост,сахар,свет,сироп,смех,снег,снежок,сок,сор,спор,срок,соус,спирт,страх,суп,сыр,табак,творог,толк,торф,туман,убыток,укроп,уксус,ход,цемент,чеснок,шаг,шик,шиповник,шоколад,шорох,шум,яд".split(",")),Dn=new Z
+;zn.forEach(function(n){return Dn.addInteger(M(n))})
+;var Fn=an(["й","ие","иё"]),Bn=an(["воробей","муравей","ручей","соловей","улей"]),qn=an(["мой","ной","дой","шой","жой","рзой","осой","хой","латой","витой","литой","питой","житой","отой","утой","ятой","лагой","рагой","огой","угой","лубой","любой","илой","ылой","злой","малой","овой","евой","живой","ской","акой","укой","нний","ский","йкий","цкий","зкий","ткий","лкий","мкий","хкий","оркий","аркий","яркий","ький","ёкий","бокий","оокий","cокий","токий","ликий","дикий","укий","ыкий","який","пкий","дкий","бкий","нкий","жкий","чкий","гкий","овкий","авкий"])
+;function Gn(n,r){return"ый"===z(r,2)||(r.endsWith("кривой")||fn(r,qn))&&x(r)>=2}
+var Hn,Jn=an(["ий","ие","чье","тье","дье","вье","бье","жалованье","енье","ружье","божье","верье","мужье"]),Xn=an(["вое","лое","мое","ное","рое","тое","той","ый"])
+;function Yn(n,r,e){
+var t=r.text(),u=r.lower(),i=F(u),s=n.sd.hasStressedEndingSingular(r,e),a=mn(r,u,s[0]),f=D(t),c=Qn(u)
+;c&&(a="полу"+a.substring(3),f="полу"+f.substring(3));var h=U(a),o=function(){return c&&u.endsWith("я")||$n(u)
+},l=fn(u,Fn),E=function(){return fn(u,Bn)?D(f)+L("ь",F(f)):f},S=function(){return q("чщ",F(h))};function p(n){
+return!r.isAnimate()&&Dn.hasInteger(r._hash)&&zn.has(u)&&("й"===i?n.push(D(t)+L("ю",F(t))):n=n.concat(Nn(s,a,function(n){
+return n+L("у",F(n))}))),n}switch(e){case 0:return t;case 1:switch(i){case"и":case"ы":if(c)return Kn(n,r,e,u);break
+;case"й":case"е":if(l&&r.isASurname()||Gn(0,u)||fn(u,cn))return a+"ого";if(fn(u,ln)||u.endsWith("ее"))return a+"его"
 ;case"ё":case"я":case"ь":if(l)return p([E()+"я"]);if(o()&&!S())return a+"я";break;case"ц":return bn(t,r)+"ца";case"к":
-if(On(u))return D(f)+"ка";break;case"о":if(G(u,["шко"])&&2===J(r))return f+"и"}
-return p(r.isASurname()||-1===h.indexOf("ё")?[a+"а"]:In(s,a,function(n){return n+"а"}));case 2:switch(i){case"и":
-case"ы":if(c)return Yn(n,r,e,u);break;case"й":case"е":if(l&&r.isASurname()||qn(0,u)||fn(u,cn))return a+"ому"
+if(In(u))return D(f)+"ка";break;case"о":if(G(u,["шко"])&&2===J(r))return f+"и"}
+return p(r.isASurname()||-1===h.indexOf("ё")?[a+"а"]:Nn(s,a,function(n){return n+"а"}));case 2:switch(i){case"и":
+case"ы":if(c)return Kn(n,r,e,u);break;case"й":case"е":if(l&&r.isASurname()||Gn(0,u)||fn(u,cn))return a+"ому"
 ;if(fn(u,ln)||u.endsWith("ее"))return a+"ему";case"ё":case"я":case"ь":if(l)return E()+"ю";if(o()&&!S())return a+"ю"
-;break;case"ц":return bn(t,r)+"цу";case"к":if(On(u))return D(f)+"ку"}
-return r.isASurname()||-1===h.indexOf("ё")?a+"у":In(s,a,function(n){return n+"у"});case 3:
-return 3===J(r)||q("иы",i)&&c?t:r.isAnimate()?Xn(n,r,1):t;case 4:switch(i){case"и":case"ы":if(c)return Yn(n,r,e,u);break
-;case"й":case"е":case"ё":case"я":case"ь":if(l&&r.isASurname()||fn(u,hn))return fn(u,Jn)?a+"ым":a+"им"
-;if(qn(0,u))return"и"===B(u,2)||u.endsWith("хой")?a+"им":a+"ым";if(fn(u,on))return a+"ым";if(fn(u,ln))return a+"им"
-;if(l)return E()+"ем";if(u.endsWith("це"))return t+"м";break;case"ц":return In(s,t,function(n,e){
-return e?bn(n,r)+"цом":bn(n,r)+"цем"});case"к":if(On(u))return D(f)+"ком";break;case"н":case"в":
-if(r.isASurname()&&fn(u,jn))return t+"ым"}return o()||q("жшчщ",F(h))?In(s,a,function(n,r){return r?n+"ом":n+"ем"
-}):r.isASurname()||-1===h.indexOf("ё")?a+"ом":In(s,a,function(n){return n+"ом"});case 6:if("полпути"===u)return t
-;var v=Pn.get(Vn(r));if(v)return kn(v.map(function(n){return d(n)})).map(function(e){return Qn(n,r,e)});case 5:
-switch(i){case"и":if("полпути"===u)return t;case"ы":if(c)return Yn(n,r,e,u);break;case"й":case"е":case"ё":case"я":
-case"ь":if(l&&r.isASurname()||qn(0,u)||fn(u,cn))return a+"ом";if(fn(u,ln)||u.endsWith("ее"))return a+"ем"
+;break;case"ц":return bn(t,r)+"цу";case"к":if(In(u))return D(f)+"ку"}
+return r.isASurname()||-1===h.indexOf("ё")?a+"у":Nn(s,a,function(n){return n+"у"});case 3:
+return 3===J(r)||q("иы",i)&&c?t:r.isAnimate()?Yn(n,r,1):t;case 4:switch(i){case"и":case"ы":if(c)return Kn(n,r,e,u);break
+;case"й":case"е":case"ё":case"я":case"ь":if(l&&r.isASurname()||fn(u,hn))return fn(u,Xn)?a+"ым":a+"им"
+;if(Gn(0,u))return"и"===B(u,2)||u.endsWith("хой")?a+"им":a+"ым";if(fn(u,on))return a+"ым";if(fn(u,ln))return a+"им"
+;if(l)return E()+"ем";if(u.endsWith("це"))return t+"м";break;case"ц":return Nn(s,t,function(n,e){
+return e?bn(n,r)+"цом":bn(n,r)+"цем"});case"к":if(In(u))return D(f)+"ком";break;case"н":case"в":
+if(r.isASurname()&&fn(u,Ln))return t+"ым"}return o()||q("жшчщ",F(h))?Nn(s,a,function(n,r){return r?n+"ом":n+"ем"
+}):r.isASurname()||-1===h.indexOf("ё")?a+"ом":Nn(s,a,function(n){return n+"ом"});case 6:if("полпути"===u)return t
+;var v=Rn.get(Pn(r));if(v)return Vn(v.map(function(n){return d(n)})).map(function(e){return Zn(n,r,e)});case 5:
+switch(i){case"и":if("полпути"===u)return t;case"ы":if(c)return Kn(n,r,e,u);break;case"й":case"е":case"ё":case"я":
+case"ь":if(l&&r.isASurname()||Gn(0,u)||fn(u,cn))return a+"ом";if(fn(u,ln)||u.endsWith("ее"))return a+"ем"
 ;if(G(u,["воробей"])){var g=D(f);return g+L("ье",F(g))}
-if(fn(u,Hn)&&!G(u,["запястье","здоровье","изголовье","платье"]))return f+"и";if("й"===i||"иё"===z(u,2))return E()+"е"
-;break;case"ц":return bn(t,r)+"це";case"к":if(On(u))return D(f)+"ке"}
-return r.isASurname()||-1===h.indexOf("ё")?a+"е":In(s,a,function(n){return n+"е"})}}function Yn(n,r,e,t){
+if(fn(u,Jn)&&!G(u,["запястье","здоровье","изголовье","платье"]))return f+"и";if("й"===i||"иё"===z(u,2))return E()+"е"
+;break;case"ц":return bn(t,r)+"це";case"к":if(In(u))return D(f)+"ке"}
+return r.isASurname()||-1===h.indexOf("ё")?a+"е":Nn(s,a,function(n){return n+"е"})}}function Kn(n,r,e,t){
 var u=function(){return"полминуты"!==t?"полу"+r.text().substring(3):r.text()}
-;return"полпути"===t?Mn(n,X(r,D(u())+"ь"),e):t.endsWith("зни")||t.endsWith("сти")?Tn(n,X(r,D(u())+"ь"),e):Un(n,X(r,D(u())+("ни"===z(t,2)?"я":"а")),e)
-}function Kn(n){if(n.startsWith("пол")&&C(2550137089,F(n))&&"л"!==n[3]&&x(n)>=2){
-var r=n.substring(3),e=r.search(/[а-яё]/);return e>=0&&C(I,r[e])}return!1}function Qn(n,r,e){if(2===e){
-var t=r.text(),u=r.lower(),i=mn(r,u),s=D(t),a=Kn(u)&&u.endsWith("я")||Zn(u)
-;return"й"===F(u)?P(s)+"ю":a?P(i)+"ю":On(u)?P(D(s))+"ку":P(i)+"у"}if(1===e)return Xn(n,r,5)}function Zn(n){
-return"ь"===F(n)&&!n.endsWith("господь")||q("её",F(n))&&!G(n,["це","же"])}for(var $n=((Gn={})[2]={all:{
+;return"полпути"===t?Un(n,X(r,D(u())+"ь"),e):t.endsWith("зни")||t.endsWith("сти")?Mn(n,X(r,D(u())+"ь"),e):jn(n,X(r,D(u())+("ни"===z(t,2)?"я":"а")),e)
+}function Qn(n){if(n.startsWith("пол")&&C(2550137089,F(n))&&"л"!==n[3]&&x(n)>=2){
+var r=n.substring(3),e=r.search(/[а-яё]/);return e>=0&&C(I,r[e])}return!1}function Zn(n,r,e){if(2===e){
+var t=r.text(),u=r.lower(),i=mn(r,u),s=D(t),a=Qn(u)&&u.endsWith("я")||$n(u)
+;return"й"===F(u)?P(s)+"ю":a?P(i)+"ю":In(u)?P(D(s))+"ку":P(i)+"у"}if(1===e)return Yn(n,r,5)}function $n(n){
+return"ь"===F(n)&&!n.endsWith("господь")||q("её",F(n))&&!G(n,["це","же"])}for(var nr=((Hn={})[2]={all:{
 "болгарин":["болгары"],"господин":["господа"],"дядя":["дяди","дядья"],"зуб":["зубы","зубья"],"клок":["клочья","клоки"],
 "князь":["князи","князья"],"кол":["колы","колья"],"месяц":["месяцы"],"полдень":["полдни","полудни"],
 "татарин":["татары"],"хозяин":["хозяева"],"цветок":["цветки","цветы"],"черт":["черти"],"чёрт":["черти"],
@@ -189,122 +189,122 @@ return"ь"===F(n)&&!n.endsWith("господь")||q("её",F(n))&&!G(n,["це","
 "пристав":["пристава","приставы"],"проспектор":["проспектора"],"редактор":["редактора","редакторы"],
 "ректор":["ректора","ректоры"],"санинструктор":["санинструктора","санинструкторы"],"слесарь":["слесари","слесаря"],
 "сторож":["сторожа","сторожи"],"вахтер":["вахтера","вахтёры"],"фельдшер":["фельдшера","фельдшеры"],
-"член-корреспондент":["член-корреспонденты","члены-корреспонденты"],"цыган":["цыгане","цыганы"]}},Gn[1]={all:{
+"член-корреспондент":["член-корреспонденты","члены-корреспонденты"],"цыган":["цыгане","цыганы"]}},Hn[1]={all:{
 "гроздь":["грозди","гроздья"],"курица":["курицы","куры"],"стая":["стаи"],"щека":["щёки"],"береста":["берёсты"],
 "верста":["вёрсты"],"десна":["дёсны"],"жена":["жёны"],"звезда":["звёзды"],"кинозвезда":["кинозвёзды"],
-"медсестра":["медсёстры"],"метла":["мётлы"],"пчела":["пчёлы"],"сестра":["сёстры"],"слеза":["слёзы"]}},Gn[3]={all:{
+"медсестра":["медсёстры"],"метла":["мётлы"],"пчела":["пчёлы"],"сестра":["сёстры"],"слеза":["слёзы"]}},Hn[3]={all:{
 "брюхо":["брюхи"],"колено":["колена","колени","коленья"],"древо":["древа","древеса"],"ухо":["уши"],"око":["очи"],
 "дно":["донья"],"чудо":["чудеса","чуда"],"небо":["небеса"],"бревно":["брёвна"],"ведро":["вёдра"],
 "веретено":["веретёна"],"весло":["вёсла"],"гнездо":["гнёзда"],"зерно":["зёрна"],"знамя":["знамёна"],"колесо":["колёса"],
 "облачко":["облачка"],"озеро":["озёра"],"полсотни":["полусотни"],"ребро":["рёбра"],"ремесло":["ремёсла"],
 "седло":["сёдла"],"село":["сёла"]}
-},Gn),nr=new Z,rr=0,er=Object.values($n);rr<er.length;rr++)for(var tr=er[rr],ur=0,ir=Object.values(tr);ur<ir.length;ur++)for(var sr=ir[ur],ar=0,fr=Object.keys(sr);ar<fr.length;ar++){
-var cr=fr[ar];nr.addInteger(M(cr))}
-var hr=["зять","деверь","друг","брат","собрат","стул","брус","обод","полоз","струп","подмастерье","якорь","перо","шило"],or=new Set(["берег","бок","борт","век","вес","веер","вексель","вечер","глаз","голос","город","директор","доктор","дом","детдом","егерь","жемчуг","катер","колокол","концлагерь","корм","короб","кузов","купол","кучер","лес","луг","мастер","номер","пояс","провод","рог","сахар","снег","сорт","стог","счет","счёт","спецсчет","спецсчёт","субсчет","субсчёт","терем","том","холод","хутор","цвет","череп"]),lr=an(["округ","остров","отпуск","паспорт","парус","поезд","погреб","рукав","цех"]),dr=an(["повар","юнкер"]),Er=new Set(["адрес","договор","буфер","ворох","инспектор","инструктор","корпус","крейсер","орден","ордер","прожектор","пропуск","род","свитер","сектор","сервер","тенор","тон","трактор","тормоз","ветер","верх","китель","мех","хлеб","юнкер","ястреб"]),Sr=new Set(["бункер","вымпел","год","лекарь","образ","омут","писарь","пудель","токарь","тополь","шторм","штуцер"]),pr=["крюк","лист","лоскут","повод","прут","сук","учитель","флигель","штабель"],vr=["клин","колос","ком","край","соболь"],gr=["дерево","звено","крыло"],Ar=["безделье","варенье","воскресенье","жалованье","запястье","застолье","затишье","здоровье","зелье","изголовье","новоселье","одночасье","печенье","платье","побережье","поголовье","подворье","подземелье","подполье","поместье","предплечье","раздумье","сиденье","средневековье","увечье","угодье","устье"],Wr=["воробей","муравей","ручей","соловей","улей","жеребей","ирей","репей","чирей"]
-;function mr(n){return"барин"===n}function br(n,r,e,t,u){var i=n.sd.hasStressedEndingPlural(r,0).map(function(n){
+},Hn),rr=new Z,er=0,tr=Object.values(nr);er<tr.length;er++)for(var ur=tr[er],ir=0,sr=Object.values(ur);ir<sr.length;ir++)for(var ar=sr[ir],fr=0,cr=Object.keys(ar);fr<cr.length;fr++){
+var hr=cr[fr];rr.addInteger(M(hr))}
+var or=["зять","деверь","друг","брат","собрат","стул","брус","обод","полоз","струп","подмастерье","якорь","перо","шило"],lr=new Set(["берег","бок","борт","век","вес","веер","вексель","вечер","глаз","голос","город","директор","доктор","дом","детдом","егерь","жемчуг","катер","колокол","концлагерь","корм","короб","кузов","купол","кучер","лес","луг","мастер","номер","пояс","провод","рог","сахар","снег","сорт","стог","счет","счёт","спецсчет","спецсчёт","субсчет","субсчёт","терем","том","холод","хутор","цвет","череп"]),dr=an(["округ","остров","отпуск","паспорт","парус","поезд","погреб","рукав","цех"]),Er=an(["повар","юнкер"]),Sr=new Set(["адрес","договор","буфер","ворох","инспектор","инструктор","корпус","крейсер","орден","ордер","прожектор","пропуск","род","свитер","сектор","сервер","тенор","тон","трактор","тормоз","ветер","верх","китель","мех","хлеб","юнкер","ястреб"]),pr=new Set(["бункер","вымпел","год","лекарь","образ","омут","писарь","пудель","токарь","тополь","шторм","штуцер"]),vr=["крюк","лист","лоскут","повод","прут","сук","учитель","флигель","штабель"],gr=["клин","колос","ком","край","соболь"],Ar=["дерево","звено","крыло"],Wr=["безделье","варенье","воскресенье","жалованье","запястье","застолье","затишье","здоровье","зелье","изголовье","новоселье","одночасье","печенье","платье","побережье","поголовье","подворье","подземелье","подполье","поместье","предплечье","раздумье","сиденье","средневековье","увечье","угодье","устье"],mr=["воробей","муравей","ручей","соловей","улей","жеребей","ирей","репей","чирей"]
+;function br(n){return"барин"===n}function wr(n,r,e,t,u){var i=n.sd.hasStressedEndingPlural(r,0).map(function(n){
 return!n});return i.length?i.map(function(n){return n?1===t.replace(/[^её]/g,"").length?u((r=e,i=t,
 s=Math.max(i.lastIndexOf("е"),i.lastIndexOf("ё")),a=L("ё",r[s]),r.substring(0,s)+a+r.substring(s+1))):u(e):u(P(e))
-;var r,i,s,a}):[u(e)]}function wr(n,r,e,t,u,i,s,a){var f=[],c=function(){
+;var r,i,s,a}):[u(e)]}function _r(n,r,e,t,u,i,s,a){var f=[],c=function(){
 return(i.endsWith("евич")||i.endsWith("евна"))&&i.indexOf("ье")>=0};function h(){
 var n=a,r=U(n).indexOf("ье"),e=L("и",n[r]);return n.substring(0,r)+e+n.substring(r+1)}
 return C(60818504,F(u))||q("яйь",F(i))||G(i,["сосед"])?c()?(f.push(h()+"и"),
-f.push(a+"и")):f.push.apply(f,In(s,a,function(n){return n+"и"})):"ц"===F(i)?f.push(bn(e,r)+"цы"):c()?(f.push(h()+"ы"),
-f.push(a+"ы")):f.push.apply(f,In(s,a,function(n){return n+"ы"})),f}function _r(n,r){
+f.push(a+"и")):f.push.apply(f,Nn(s,a,function(n){return n+"и"})):"ц"===F(i)?f.push(bn(e,r)+"цы"):c()?(f.push(h()+"ы"),
+f.push(a+"ы")):f.push.apply(f,Nn(s,a,function(n){return n+"ы"})),f}function Cr(n,r){
 var e=r.text(),t=r.lower(),u=n.sd.hasStressedEndingPlural(r,0),i=mn(r,t,u[0]),s=U(i)
 ;if(t.endsWith("яя"))return[R(e,2)+"ие"];var a=("й"===F(t)||C(O,F(t)))&&C(O,F(D(t)))?D(e):i,f=function(n,r){
-if(!nr.hasInteger(n._hash))return undefined;var e=J(n),t=n.isAnimate(),u=$n[e];if(!u)return undefined
+if(!rr.hasInteger(n._hash))return undefined;var e=J(n),t=n.isAnimate(),u=nr[e];if(!u)return undefined
 ;var i=u.animateOnly;if(t&&i&&i.hasOwnProperty(r))return i[r].slice();var s=u.all
 ;return s&&s.hasOwnProperty(r)?s[r].slice():undefined}(r,t);if(f)return f;var c=J(r),h=r.getDeclension()
 ;if(-1===h)return[e];if(0===h){if("путь"===t)return["пути"];if(t.endsWith("дитя"))return[R(e,3)+"ети"]
 ;throw new Error("unsupported mixed declension word")}return 1===h?function(n,r,e,t,u,i,s,a,f){
 var c=[],h="ь"===F(i)?u:"к"===F(i)?D(u)+"чь":"г"===F(i)?D(u)+"зь":"й"===F(t)?D(e):G(t,["рь","ль"])?u:u+"ь"
-;if(hr.includes(t))return c.push(h+"я"),kn(c);if(2===f){var o=function(n){
+;if(or.includes(t))return c.push(h+"я"),Vn(c);if(2===f){var o=function(n){
 return"сын"===n?"сын":"человек"===n?"человек":null}(t);if("сын"===o)return c.push("сыновья"),
-c.push.apply(c,wr(0,r,e,0,i,t,s,a)),kn(c);if("человек"===o)return c.push("люди"),c.push.apply(c,wr(0,r,e,0,i,t,s,a)),
-kn(c);if(function(n,r){return!!pr.includes(n)||!("соболь"!==n||!r.isAnimate())
-}(t,r))return c.push.apply(c,wr(0,r,e,0,i,t,s,a)),c.push(h+"я"),kn(c);if(function(n){return vr.includes(n)
-}(t))return c.push(h+"я"),kn(c);var l=function(n){return or.has(n)?1:Er.has(n)?3:Sr.has(n)?4:0}(t),d=function(n,r){
-var e=r.isAnimate();return!e&&fn(n,lr)||e&&fn(n,dr)}(t,r);return 0!==l||d?(4===l&&c.push.apply(c,wr(0,r,e,0,i,t,s,a)),
-Zn(t)?c.push.apply(c,br(n,r,u,i,function(n){return n+"я"})):s.includes(!0)?c.push(P(u)+"а"):c.push(u+"а"),
-3===l&&c.push.apply(c,wr(0,r,e,0,i,t,s,a)),
-kn(c)):r.isAnimate()&&(t.endsWith("анин")||t.endsWith("янин"))&&!r.isAName()||function(n){return"боярин"===n
-}(t)||mr(t)?(c.push(R(e,2)+"е"),mr(t)&&c.push(R(e,2)+"ы"),kn(c)):function(n){return"цыган"===n}(t)?(c.push(e+"е"),
-kn(c)):function(n){return"щенок"===n}(t)?(c.push(R(e,2)+"ки"),c.push(R(e,2)+"ята"),kn(c)):function(n){
+c.push.apply(c,_r(0,r,e,0,i,t,s,a)),Vn(c);if("человек"===o)return c.push("люди"),c.push.apply(c,_r(0,r,e,0,i,t,s,a)),
+Vn(c);if(function(n,r){return!!vr.includes(n)||!("соболь"!==n||!r.isAnimate())
+}(t,r))return c.push.apply(c,_r(0,r,e,0,i,t,s,a)),c.push(h+"я"),Vn(c);if(function(n){return gr.includes(n)
+}(t))return c.push(h+"я"),Vn(c);var l=function(n){return lr.has(n)?1:Sr.has(n)?3:pr.has(n)?4:0}(t),d=function(n,r){
+var e=r.isAnimate();return!e&&fn(n,dr)||e&&fn(n,Er)}(t,r);return 0!==l||d?(4===l&&c.push.apply(c,_r(0,r,e,0,i,t,s,a)),
+$n(t)?c.push.apply(c,wr(n,r,u,i,function(n){return n+"я"})):s.includes(!0)?c.push(P(u)+"а"):c.push(u+"а"),
+3===l&&c.push.apply(c,_r(0,r,e,0,i,t,s,a)),
+Vn(c)):r.isAnimate()&&(t.endsWith("анин")||t.endsWith("янин"))&&!r.isAName()||function(n){return"боярин"===n
+}(t)||br(t)?(c.push(R(e,2)+"е"),br(t)&&c.push(R(e,2)+"ы"),Vn(c)):function(n){return"цыган"===n}(t)?(c.push(e+"е"),
+Vn(c)):function(n){return"щенок"===n}(t)?(c.push(R(e,2)+"ки"),c.push(R(e,2)+"ята"),Vn(c)):function(n){
 return!(!n.endsWith("ребёнок")&&!n.endsWith("ребенок")||n.endsWith("жеребёнок")||n.endsWith("жеребенок")||n.endsWith("ястребёнок")||n.endsWith("ястребенок"))
-}(t)?(c.push(R(e,7)+"дети"),kn(c)):function(n,r){return(n.endsWith("ёнок")||n.endsWith("енок"))&&r.isAnimate()
-}(t,r)?(c.push(R(e,4)+"ята"),kn(c)):t.endsWith("ёночек")&&r.isAnimate()?(c.push(R(e,6)+"ятки"),kn(c)):function(n,r){
-return n.endsWith("онок")&&q("жшч",B(n,5))&&r.isAnimate()}(t,r)?(c.push(R(e,4)+"ата"),kn(c)):On(t)?(c.push(R(e,2)+"ки"),
-kn(c)):fn(t,ln)?(G(t,dn)?c.push(R(e,2)+"ьи"):c.push(D(e)+"е"),
-kn(c)):qn(0,t)?(t.endsWith("ый")||t.endsWith("ий")?c.push(D(e)+"е"):t.endsWith("ой")&&!G(t,["хой","ской"])?c.push(R(e,2)+"ые"):c.push(R(e,2)+"ие"),
-kn(c)):t.endsWith("его")?(c.push(R(e,3)+"ие"),kn(c)):function(n){return Wr.includes(n)}(t)?(c.push(R(e,2)+"ьи"),
-kn(c)):(c.push.apply(c,wr(0,r,e,0,i,t,s,a)),kn(c))}if(3===f){if(function(n){
-return G(n,["ко","чо"])&&!G(n,["войско","облако"])}(t))return c.push(D(e)+"и"),kn(c);if(function(n){
-return n.endsWith("имое")}(t))return c.push(u+"ые"),kn(c);if(function(n){return n.endsWith("ее")
-}(t))return c.push(u+"ие"),kn(c);if(t.endsWith("ое"))return!function(n){return G(n,["г","к","ж","ш","х"])
-}(i)?c.push(u+"ые"):c.push(u+"ие"),kn(c);if(function(n){return G(n,["ие","иё"])}(t))return c.push(R(e,2)+"ия"),kn(c)
-;if(function(n){return G(n,["ье","ьё"])}(t)){var E=R(e,2);return"е"!==F(t)||function(n){return Ar.includes(n)
-}(t)||c.push(E+"ия"),c.push(E+"ья"),kn(c)}return function(n){return G(n,gr)}(t)?(c.push(u+"ья"),kn(c)):function(n){
-return G(n,["ле","ре"])}(t)?(c.push(u+"я"),kn(c)):function(n,r){return n.endsWith("судно")&&r.isATransport()
-}(t,r)?(c.push(R(e,2)+"а"),kn(c)):(c.push.apply(c,br(n,r,u,i,function(n){return n+"а"})),function(n){
-return n.endsWith("щупальце")}(t)&&c.push.apply(c,wr(0,r,e,0,i,t,s,a)),kn(c))}return c.push(u+"и"),kn(c)
+}(t)?(c.push(R(e,7)+"дети"),Vn(c)):function(n,r){return(n.endsWith("ёнок")||n.endsWith("енок"))&&r.isAnimate()
+}(t,r)?(c.push(R(e,4)+"ята"),Vn(c)):t.endsWith("ёночек")&&r.isAnimate()?(c.push(R(e,6)+"ятки"),Vn(c)):function(n,r){
+return n.endsWith("онок")&&q("жшч",B(n,5))&&r.isAnimate()}(t,r)?(c.push(R(e,4)+"ата"),Vn(c)):In(t)?(c.push(R(e,2)+"ки"),
+Vn(c)):fn(t,ln)?(G(t,dn)?c.push(R(e,2)+"ьи"):c.push(D(e)+"е"),
+Vn(c)):Gn(0,t)?(t.endsWith("ый")||t.endsWith("ий")?c.push(D(e)+"е"):t.endsWith("ой")&&!G(t,["хой","ской"])?c.push(R(e,2)+"ые"):c.push(R(e,2)+"ие"),
+Vn(c)):t.endsWith("его")?(c.push(R(e,3)+"ие"),Vn(c)):function(n){return mr.includes(n)}(t)?(c.push(R(e,2)+"ьи"),
+Vn(c)):(c.push.apply(c,_r(0,r,e,0,i,t,s,a)),Vn(c))}if(3===f){if(function(n){
+return G(n,["ко","чо"])&&!G(n,["войско","облако"])}(t))return c.push(D(e)+"и"),Vn(c);if(function(n){
+return n.endsWith("имое")}(t))return c.push(u+"ые"),Vn(c);if(function(n){return n.endsWith("ее")
+}(t))return c.push(u+"ие"),Vn(c);if(t.endsWith("ое"))return!function(n){return G(n,["г","к","ж","ш","х"])
+}(i)?c.push(u+"ые"):c.push(u+"ие"),Vn(c);if(function(n){return G(n,["ие","иё"])}(t))return c.push(R(e,2)+"ия"),Vn(c)
+;if(function(n){return G(n,["ье","ьё"])}(t)){var E=R(e,2);return"е"!==F(t)||function(n){return Wr.includes(n)
+}(t)||c.push(E+"ия"),c.push(E+"ья"),Vn(c)}return function(n){return G(n,Ar)}(t)?(c.push(u+"ья"),Vn(c)):function(n){
+return G(n,["ле","ре"])}(t)?(c.push(u+"я"),Vn(c)):function(n,r){return n.endsWith("судно")&&r.isATransport()
+}(t,r)?(c.push(R(e,2)+"а"),Vn(c)):(c.push.apply(c,wr(n,r,u,i,function(n){return n+"а"})),function(n){
+return n.endsWith("щупальце")}(t)&&c.push.apply(c,_r(0,r,e,0,i,t,s,a)),Vn(c))}return c.push(u+"и"),Vn(c)
 }(n,r,e,t,i,s,u,a,c):2===h?function(n,r,e,t,u,i,s,a){var f=[];if(function(n){return"заря"===n}(t))return f.push("зори"),
-kn(f);if(function(n){return n.endsWith("ая")&&!n.endsWith("свая")
-}(t))return q("жхчшщ",F(i))||G(i,["вк","гк","ск","цк","ньк"])?f.push(u+"ие"):f.push(u+"ые"),kn(f)
-;return f.push.apply(f,wr(0,r,e,0,i,t,s,a)),kn(f)}(0,r,e,t,i,s,u,a):3===h?function(n,r,e,t,u,i,s,a,f){var c=[]
-;if("мя"===z(t,2))return c.push(u+"ена"),kn(c);if(Object.keys(xn).includes(t))return c.push(D(xn[t])+"и"),kn(c)
-;if(1===f)return c.push(a+"и"),kn(c);"и"===F(a)?c.push(a+"я"):c.push(a+"а");return kn(c)}(0,0,0,t,i,0,0,a,c):[e]}
-var Cr=an(["ли","си","би","ви","ди","ти","пи","ри","ни","фи","зи","ьи","ья","ия","ря","ля","ая","аи","ои","уи","эи","ыи","яи","ёи","юи","еи","ии"]),Or=["беготни","болтовни","будни","вожжи","возни","доли","лапши","левши","люди","марли","моря","мощи","ноздри","пени","пятерни","распри","родни","сакли","сени","ступни","судьи","фигни","чукчи"],Ir=["головы","громадины","детины","деревенщины","дохлятины","дубины","ехидины","жадины","зверины","идиотины","кислятины","молодчины","орясины","остолопины","сиротины","скотины","старейшины","старины","старшины","уродины"],Nr=an(Ir),yr=["адреса","паспорта","поезда","цеха","снега","бункера","буфера","берега","вымпела","голоса","города","договора","жемчуга","колокола","короба","корпуса","крейсера","кузова","леса","мастера","номера","облачка","острова","отпуска","паруса","повара","погреба","пояса","провода","пропуска","рукава","сахара","свитера","сервера","счета","тормоза","холода","хутора","цвета","черепа","шторма","штуцера","юнкера","ястреба","суда","фельдшера","кучера","пристава"],xr=an([].concat(yr,["ктора","хтера"])),Tr=new Set([].concat(yr,["бега","беглецы","близнецы","бойцы","бока","борта","борцы","бруствера","брюшки","веера","века","венцы","верха","веса","весы","вечера","вороха","глупцы","года","гонцы","дворцы","дельцы","детдома","детдомы","дома","жеребцы","жильцы","жрецы","затишки","зубцы","излишки","истцы","катера","концы","корма","кузнецы","купола","купцы","лишки","луга","мертвецы","меха","мудрецы","облака","образа","образцы","огурцы","округа","омута","ордена","ордера","отцы","очки","певцы","песцы","пловцы","подлецы","продавцы","птенцы","резцы","рога","рода","рубцы","самцы","свинцы","сорта","соуса","спецы","стога","столбцы","стрельцы","творцы","тельцы","тенора","терема","тома","тона","торцы","хлеба","штришки","юнцы"])),Mr=new Set(["авары","аланы","аршины","баклажаны","буквы","гольфы","граммы","гусары","дела","кадеты","килограммы","омы","помидоры","рентгены","ботинки","человеки","чулки","шорты"]),Ur=new Set(["гектары","рельсы"]),jr=new Set([].concat(Ir,["абазины","авы","аввы","бедняги","бедолаги","болгары","бродяги","брызги","брюки","брюхи","будды","бусы","валенки","веки","вельможи","верзилы","вилы","владыки","воеводы","волосы","вояки","главы","грузины","задворки","задиры","железы","жилы","зануды","зеваки","именины","калеки","кальсоны","каникулы","колготки","коллеги","крохи","курицы","куры","ладоши","ламы","лыки","макароны","мужчины","нападки","нары","непоседы","носилки","ножны","папы","папаши","таты","падлы","партизаны","погоны","поминки","посиделки","похороны","предтечи","работяги","разы","ребятки","румыны","самоубийцы","санки","убийцы","сапоги","сатаны","сироты","сливки","слуги","солдаты","старосты","сумерки","сутки","татары","телеса","хитрюги","четвереньки","шляпы","шмотки","яблоки","дядьки","дяденьки","зайки","кроссовки","малютки","малолетки","попки","турки","узы","хлопоты","шахматы"])),Lr=new Z
-;Tr.forEach(function(n){return Lr.addInteger(T(n))}),Mr.forEach(function(n){return Lr.addInteger(T(n))}),
-Ur.forEach(function(n){return Lr.addInteger(T(n))});var kr=new Z;jr.forEach(function(n){return kr.addInteger(T(n))})
-;var Vr=an(["жи","ши","чи","ля","ли","чи","ри","ти","ди","сани","борщи","клещи","товарищи","плащи","прыщи","хрящи"]),Pr=an(["братья","брусья","деревья","донья","звенья","клинья","клочья","коленья","колосья","колья","комья","крылья","крючья","листья","лоскутья","лохмотья","перья","платья","поводья","прутья","стулья","сучья","хлопья","шилья"]),Rr=an(["ишки","дружки","тки","папочки","дедушки","дядюшки","батюшки","катанки","петрушки","шестерки"]),zr=an(["жки","шки","чки","рки","натки","хатки","ятки","етки","чётки","мки","нки","педки","илки"]),Dr=an(["шок","щок","жок","зок","аток","яток","еток"]),Fr=an(["вна","вца","вцы","пла","дца","дра","судна","рки","рцы","тлы","рна","тна","енца","десны","дёсны","рёбра","ребра","сосны"])
-;function Br(n){return Or.includes(n)}
-var qr=[["х","ых","их"],["м","ым","им"],["х","ых","их"],["ми","ыми","ими"],["х","ых","их"]],Gr={2:0,3:1,4:2,5:3,6:4,7:4
-},Hr=[["ям","ам"],["ями","ами"],["ях","ах"]],Jr={3:0,5:1,6:2,7:2
-},Xr=["жки","шки","чки","ножны"],Yr=["кн","кл","дк","нк","пк","зк","рк","тк","вк","лк","мк"],Kr=["сестры","сёстры","серьги"],Qr=["льц","сьм","деньг","ьк","йк","дьб"],Zr=["земли","петли","пли","вли"],$r=["зять","деверь"]
-;function ne(n,r,e,t){var u=U(t),i=F(u),s=_(i),a=e+1;if(1===a||4===a&&!r.isAnimate())return t
+Vn(f);if(function(n){return n.endsWith("ая")&&!n.endsWith("свая")
+}(t))return q("жхчшщ",F(i))||G(i,["вк","гк","ск","цк","ньк"])?f.push(u+"ие"):f.push(u+"ые"),Vn(f)
+;return f.push.apply(f,_r(0,r,e,0,i,t,s,a)),Vn(f)}(0,r,e,t,i,s,u,a):3===h?function(n,r,e,t,u,i,s,a,f){var c=[]
+;if("мя"===z(t,2))return c.push(u+"ена"),Vn(c);if(Object.keys(Tn).includes(t))return c.push(D(Tn[t])+"и"),Vn(c)
+;if(1===f)return c.push(a+"и"),Vn(c);"и"===F(a)?c.push(a+"я"):c.push(a+"а");return Vn(c)}(0,0,0,t,i,0,0,a,c):[e]}
+var Or=an(["ли","си","би","ви","ди","ти","пи","ри","ни","фи","зи","ьи","ья","ия","ря","ля","ая","аи","ои","уи","эи","ыи","яи","ёи","юи","еи","ии"]),Ir=["беготни","болтовни","будни","вожжи","возни","доли","лапши","левши","люди","марли","моря","мощи","ноздри","пени","пятерни","распри","родни","сакли","сени","ступни","судьи","фигни","чукчи"],Nr=["головы","громадины","детины","деревенщины","дохлятины","дубины","ехидины","жадины","зверины","идиотины","кислятины","молодчины","орясины","остолопины","сиротины","скотины","старейшины","старины","старшины","уродины"],yr=an(Nr),xr=["адреса","паспорта","поезда","цеха","снега","бункера","буфера","берега","вымпела","голоса","города","договора","жемчуга","колокола","короба","корпуса","крейсера","кузова","леса","мастера","номера","облачка","острова","отпуска","паруса","повара","погреба","пояса","провода","пропуска","рукава","сахара","свитера","сервера","счета","тормоза","холода","хутора","цвета","черепа","шторма","штуцера","юнкера","ястреба","суда","фельдшера","кучера","пристава"],Tr=an([].concat(xr,["ктора","хтера"])),Mr=new Set([].concat(xr,["бега","беглецы","близнецы","бойцы","бока","борта","борцы","бруствера","брюшки","веера","века","венцы","верха","веса","весы","вечера","вороха","глупцы","года","гонцы","дворцы","дельцы","детдома","детдомы","дома","жеребцы","жильцы","жрецы","затишки","зубцы","излишки","истцы","катера","концы","корма","кузнецы","купола","купцы","лишки","луга","мертвецы","меха","мудрецы","облака","образа","образцы","огурцы","округа","омута","ордена","ордера","отцы","очки","певцы","песцы","пловцы","подлецы","продавцы","птенцы","резцы","рога","рода","рубцы","самцы","свинцы","сорта","соуса","спецы","стога","столбцы","стрельцы","творцы","тельцы","тенора","терема","тома","тона","торцы","хлеба","штришки","юнцы"])),Ur=new Set(["авары","аланы","аршины","баклажаны","буквы","гольфы","граммы","гусары","дела","кадеты","килограммы","омы","помидоры","рентгены","ботинки","человеки","чулки","шорты"]),jr=new Set(["гектары","рельсы"]),Lr=new Set([].concat(Nr,["абазины","авы","аввы","бедняги","бедолаги","болгары","бродяги","брызги","брюки","брюхи","будды","бусы","валенки","веки","вельможи","верзилы","вилы","владыки","воеводы","волосы","вояки","главы","грузины","задворки","задиры","железы","жилы","зануды","зеваки","именины","калеки","кальсоны","каникулы","колготки","коллеги","крохи","курицы","куры","ладоши","ламы","лыки","макароны","мужчины","нападки","нары","непоседы","носилки","ножны","папы","папаши","таты","падлы","партизаны","погоны","поминки","посиделки","похороны","предтечи","работяги","разы","ребятки","румыны","самоубийцы","санки","убийцы","сапоги","сатаны","сироты","сливки","слуги","солдаты","старосты","сумерки","сутки","татары","телеса","хитрюги","четвереньки","шляпы","шмотки","яблоки","дядьки","дяденьки","зайки","кроссовки","малютки","малолетки","попки","турки","узы","хлопоты","шахматы"])),kr=new Z
+;Mr.forEach(function(n){return kr.addInteger(T(n))}),Ur.forEach(function(n){return kr.addInteger(T(n))}),
+jr.forEach(function(n){return kr.addInteger(T(n))});var Vr=new Z;Lr.forEach(function(n){return Vr.addInteger(T(n))})
+;var Pr=an(["жи","ши","чи","ля","ли","чи","ри","ти","ди","сани","борщи","клещи","товарищи","плащи","прыщи","хрящи"]),Rr=an(["братья","брусья","деревья","донья","звенья","клинья","клочья","коленья","колосья","колья","комья","крылья","крючья","листья","лоскутья","лохмотья","перья","платья","поводья","прутья","стулья","сучья","хлопья","шилья"]),zr=an(["ишки","дружки","тки","папочки","дедушки","дядюшки","батюшки","катанки","петрушки","шестерки"]),Dr=an(["жки","шки","чки","рки","натки","хатки","ятки","етки","чётки","мки","нки","педки","илки"]),Fr=an(["шок","щок","жок","зок","аток","яток","еток"]),Br=an(["вна","вца","вцы","пла","дца","дра","судна","рки","рцы","тлы","рна","тна","енца","десны","дёсны","рёбра","ребра","сосны"])
+;function qr(n){return Ir.includes(n)}
+var Gr=[["х","ых","их"],["м","ым","им"],["х","ых","их"],["ми","ыми","ими"],["х","ых","их"]],Hr={2:0,3:1,4:2,5:3,6:4,7:4
+},Jr=[["ям","ам"],["ями","ами"],["ях","ах"]],Xr={3:0,5:1,6:2,7:2
+},Yr=["жки","шки","чки","ножны"],Kr=["кн","кл","дк","нк","пк","зк","рк","тк","вк","лк","мк"],Qr=["сестры","сёстры","серьги"],Zr=["льц","сьм","деньг","ьк","йк","дьб"],$r=["земли","петли","пли","вли"],ne=["зять","деверь"]
+;function re(n,r,e,t){var u=U(t),i=F(u),s=_(i),a=e+1;if(1===a||4===a&&!r.isAnimate())return t
 ;if(134217984&s)if(2===a||4===a){if(u.endsWith("овичи")||u.endsWith("евичи"))return D(t)+"ей"
 ;if((u.endsWith("вны")||u.endsWith("полусотни"))&&"овны"!==u)return R(t,2)+"ен"}else if(5===a){
 if((u.endsWith("дети")||u.endsWith("люди"))&&!u.endsWith("нелюди"))return D(t)+"ьми"
 ;if(u.endsWith("вери")||u.endsWith("дочери"))return[D(t)+"ями",D(t)+"ьми"]}
-var f=J(r),c=u.endsWith("цы")?D(t):An(t,u),h=fn(u,Ln)&&(r.isASurname()||4===f)&&!fn(u,Nr),o=qr[Gr[a]]
+var f=J(r),c=u.endsWith("цы")?D(t):An(t,u),h=fn(u,kn)&&(r.isASurname()||4===f)&&!fn(u,yr),o=Gr[Hr[a]]
 ;if(h||u.endsWith("ничьи"))return t+o[0];if(u.endsWith("ые"))return R(t,2)+o[1]
-;if(u.endsWith("ие")||fn(u,Sn))return c+o[2];if(a>2&&4!==a){var l=Hr[Jr[a]]
-;return fn(u,Cr)?D(t)+l[0]:n.sd.hasStressedEndingPlural(r,e).includes(!0)?P(c)+l[1]:c+l[1]}
+;if(u.endsWith("ие")||fn(u,Sn))return c+o[2];if(a>2&&4!==a){var l=Jr[Xr[a]]
+;return fn(u,Or)?D(t)+l[0]:n.sd.hasStressedEndingPlural(r,e).includes(!0)?P(c)+l[1]:c+l[1]}
 var d=r.getDeclension(),p=function(){var i=U(c)
-;if(G(i,Yr)&&!u.endsWith("сумерки")||"зл"===i||G(u,Xr)&&n.sd.hasStressedEndingPlural(r,e).includes(!0)){var s=F(c)
-;return D(c)+L("о",s)+s}if(fn(u,Fr)&&!u.endsWith("недра")||G(u,Xr)){var a=B(t,2);return R(t,2)+L("е",a)+a}if(G(u,Kr)){
-var f=B(t,2);return("ь"===B(u,3)?P(R(t,3)):P(R(t,2)))+L("ё",f)+f}if(G(i,Qr)){var h=F(c);return R(c,2)+L("е",h)+h}
+;if(G(i,Kr)&&!u.endsWith("сумерки")||"зл"===i||G(u,Yr)&&n.sd.hasStressedEndingPlural(r,e).includes(!0)){var s=F(c)
+;return D(c)+L("о",s)+s}if(fn(u,Br)&&!u.endsWith("недра")||G(u,Yr)){var a=B(t,2);return R(t,2)+L("е",a)+a}if(G(u,Qr)){
+var f=B(t,2);return("ь"===B(u,3)?P(R(t,3)):P(R(t,2)))+L("ё",f)+f}if(G(i,Zr)){var h=F(c);return R(c,2)+L("е",h)+h}
 return u.endsWith("сла")||u.endsWith("слы")?D(c)+"ел":c};if([3,0].includes(d)){if(u.endsWith("и"))return D(t)+"ей"
 ;if(function(n){return"гроздья"===n}(u))return D(t)+"ев"}var v=B(u,3);if(1!==f){var g=function(n,r){
-return r.hasInteger(T(n))}(u,Lr);if(g&&function(n){return Tr.has(n)}(u))return D(t)+"ов";if(g&&function(n){
-return Mr.has(n)}(u)&&!r.isAName())return[p(),D(t)+"ов"];if(g&&function(n){return Ur.has(n)}(u))return[D(t)+"ов",p()]
-;if(4===f&&!Br(u)&&!q("жшч",v)||function(n,r){return r.hasInteger(T(n))}(u,kr)&&function(n){return jr.has(n)
+return r.hasInteger(T(n))}(u,kr);if(g&&function(n){return Mr.has(n)}(u))return D(t)+"ов";if(g&&function(n){
+return Ur.has(n)}(u)&&!r.isAName())return[p(),D(t)+"ов"];if(g&&function(n){return jr.has(n)}(u))return[D(t)+"ов",p()]
+;if(4===f&&!qr(u)&&!q("жшч",v)||function(n,r){return r.hasInteger(T(n))}(u,Vr)&&function(n){return Lr.has(n)
 }(u)||r.isAName()&&2===f&&r.lower().endsWith("а")||"барин"===r.lower())return p();switch(i){case"и":case"я":
-if(fn(u,Vr)||"щи"===u||Br(u)||r.lower().endsWith("ь")&&!G(r.lower(),$r))return("ь"===F(D(u))?R(t,2):D(t))+"ей"
+if(fn(u,Pr)||"щи"===u||qr(u)||r.lower().endsWith("ь")&&!G(r.lower(),ne))return("ь"===F(D(u))?R(t,2):D(t))+"ей"
 ;if("и"===i)return function(n){return n.endsWith("ульи")
 }(u)?D(t)+"ев":u.endsWith("ьи")?2===f?D(t)+"ёв":R(t,2)+"ей":function(n){
 return["ча","кле","холу","ху"].includes(n.slice(0,-1))}(u)?D(t)+"ёв":u.endsWith("ищи")?p():function(n){
 return n.endsWith("мессии")
-}(u)?D(t)+"й":C(O,B(u,2))?D(t)+"ев":!fn(u,zr)||2===f&&!fn(P(u),Rr)||fn(r.lower(),Dr)?D(t)+"ов":p()
-;if(fn(u,Pr))return D(t)+"ев";if(function(n){return G(n,["зятья","кумовья","деверья","края","острия"])
+}(u)?D(t)+"й":C(O,B(u,2))?D(t)+"ев":!fn(u,Dr)||2===f&&!fn(P(u),zr)||fn(r.lower(),Fr)?D(t)+"ов":p()
+;if(fn(u,Rr))return D(t)+"ев";if(function(n){return G(n,["зятья","кумовья","деверья","края","острия"])
 }(u))return D(t)+"ёв";if(function(n){return G(n,["ья","ия"])}(u))return 2===f?R(t,2)+"ей":R(t,2)+"ий";break;case"а":
 var A=function(n){return n.endsWith("семена")?"семена":n.endsWith("стремена")?"стремена":null}(u)
 ;return A?R(t,3)+"ян":function(n){return!n.endsWith("мена")||n.endsWith("семена")||n.endsWith("стремена")?null:"мена"
-}(u)?R(t,3)+"ён":r.lower().endsWith("яйцо")?L("яиц",D(t)):u.endsWith("нца")?[p(),D(t)+"ев"]:fn(u,xr)?D(t)+"ов":p()
+}(u)?R(t,3)+"ён":r.lower().endsWith("яйцо")?L("яиц",D(t)):u.endsWith("нца")?[p(),D(t)+"ев"]:fn(u,Tr)?D(t)+"ов":p()
 ;case"ы":return function(n){
 return n.endsWith("ницы")||n.endsWith("лицы")||n.endsWith("пицы")||n.endsWith("бицы")?n.slice(-3):null
 }(u)?D(t):u.endsWith("цы")?D(t)+"ев":D(t)+"ов";default:if(function(n){return n.endsWith("не")}(u))return p()}}
 if(function(n){return n.endsWith("йки")}(u))return R(t,3)+"ек";if(u.endsWith("ки")){if("ь"===v){var W=F(D(t))
-;return R(t,3)+L("е",W)+W}if(q("жшч",v))return p();if(C(N,v))return R(t,2)+"ок"}if(Br(u))return D(t)+"ей"
+;return R(t,3)+L("е",W)+W}if(q("жшч",v))return p();if(C(N,v))return R(t,2)+"ок"}if(qr(u))return D(t)+"ей"
 ;if(function(n){return G(n,["аи","ои","еи","эи","уи"])}(u))return D(t)+"й";if(function(n){return"свечи"===n
 }(u))return[D(t),D(t)+"ей"];if(function(n){return"пригоршни"===n}(u))return[D(t)+"ей",R(t,2)+"ен"];if(function(n){
 return"тихони"===n}(u))return[R(t,2)+"нь",D(t)+"ей"];if(function(n){return G(n,["ьи","ии"])
 }(u))return n.sd.hasStressedEndingSingular(r,e).includes(!0)?R(t,2)+"ей":R(t,2)+"ий";if(function(n){
 return n.endsWith("ни")&&C(N,B(n,3))}(u))return function(n){return["барышни","боярышни","деревни"].includes(n)
 }(u)?R(t,2)+"ень":function(n){return n.endsWith("кухни")}(u)?R(t,2)+"онь":function(n){return"сотни"===n
-}(u)?[R(t,2),R(t,2)+"ен"]:R(t,2)+"ен";if(U(c).endsWith("ийк"))return R(c,2)+"ек";if(c.length===u.length-1&&fn(u,Cr)){
-var m=B(c,2).charCodeAt(0);if(m!==E+9&&m!==E+28&&m!==S+9&&m!==S+28||r.isAnimate())return G(u,Zr)?D(c)+"ель":c+"ь"
-;var b=F(c);return R(c,2)+L("е",b)+b}return p()}var re=function(){function n(){this.sd=function(){var n,r=sn()
+}(u)?[R(t,2),R(t,2)+"ен"]:R(t,2)+"ен";if(U(c).endsWith("ийк"))return R(c,2)+"ек";if(c.length===u.length-1&&fn(u,Or)){
+var m=B(c,2).charCodeAt(0);if(m!==E+9&&m!==E+28&&m!==S+9&&m!==S+28||r.isAnimate())return G(u,$r)?D(c)+"ель":c+"ь"
+;var b=F(c);return R(c,2)+L("е",b)+b}return p()}var ee=function(){function n(){this.sd=function(){var n,r=sn()
 ;function e(e,t){for(var u=t.split(","),i=0;i<u.length;i++){var s=u[i];n.text=s,r.put(n,e)}}return n={pluraleTantum:!0},
 e("SSSSSSS-SSSSSS","ножны"),n={gender:s.MASCULINE},e("SSSSSSS-SSSSSS","брёх,дёрн,идиш,имидж,мед,упрёк"),
 e("SSSSSSS-EEEEEE","адрес,век,вечер,город,детдом,поезд,спецсчёт,субсчёт"),
@@ -319,16 +319,16 @@ e("EEEEEEE-SEESEE","вожжа,свеча"),e("EEESEEE-SSSSSS","душа"),e("EE
 e("EEEEEEE-EEEEEE","башка,кишка,ладья,лапша,моча,пыльца,статья"),n={gender:s.FEMININE,animate:!0},
 e("EEEEEEE-SESESS","свинья,овца"),n={gender:s.COMMON,animate:!0},e("EEEEEEE-SSSSSS","судья"),
 e("EEEEEEE-EEEEEE","левша"),r}()}var r=n.prototype;return r.decline=function(n,r,e){var t=H.create(n)
-;return V(e?U(e.charAt(0))!==e.charAt(0):t.lower().charCodeAt(0)!==t.text().charCodeAt(0),ee(this,t,r,e))},
+;return V(e?U(e.charAt(0))!==e.charAt(0):t.lower().charCodeAt(0)!==t.text().charCodeAt(0),te(this,t,r,e))},
 r.pluralize=function(n){var r=H.create(n)
-;return r.isPluraleTantum()?[r.text()]:V(r.lower().charCodeAt(0)!==r.text().charCodeAt(0),_r(this,r))},
-r.getLocativeForms=function(n){var r=this,e=H.create(n),t=e.getDeclension();if(t&&t>=0){var u=Pn.get(Vn(e))
+;return r.isPluraleTantum()?[r.text()]:V(r.lower().charCodeAt(0)!==r.text().charCodeAt(0),Cr(this,r))},
+r.getLocativeForms=function(n){var r=this,e=H.create(n),t=e.getDeclension();if(t&&t>=0){var u=Rn.get(Pn(e))
 ;if(u instanceof Array)return u.map(function(n){return new c(function(n){switch(1+(n>>3&7)){case o.V:return"в"
-;case o.VO:return"во";case o.NA:return"на"}}(n),function(n,r,e,t){var u=5;switch(r){case 0:return Mn(n,e,u);case 1:
-return Qn(n,e,t);case 2:return Un(n,e,u);case 3:return Tn(n,e,u)}}(r,t,e,d(n)),n>>6)})}return[]},n}()
-;function ee(n,r,e,u){var i=function(n,r,e,u){var i=r.text(),s=t[e],a=r.getDeclension();if(r.isIndeclinable())return i
-;if(r.isPluraleTantum())return ne(n,r,s,i);if(u)return ne(n,r,s,u);switch(a){case-1:return i;case 0:return Mn(n,r,s)
-;case 1:return Xn(n,r,s);case 2:return Un(n,r,s);case 3:return Tn(n,r,s)}}(n,r,e,u);return i instanceof Array?i:[i]}
-return n.CASES=r,n.Case=e,n.Engine=re,n.Gender=s,n.Lemma=H,n.LocativeForm=c,n.LocativeFormAttribute=h,
+;case o.VO:return"во";case o.NA:return"на"}}(n),function(n,r,e,t){var u=5;switch(r){case 0:return Un(n,e,u);case 1:
+return Zn(n,e,t);case 2:return jn(n,e,u);case 3:return Mn(n,e,u)}}(r,t,e,d(n)),n>>6)})}return[]},n}()
+;function te(n,r,e,u){var i=function(n,r,e,u){var i=r.text(),s=t[e],a=r.getDeclension();if(r.isIndeclinable())return i
+;if(r.isPluraleTantum())return re(n,r,s,i);if(u)return re(n,r,s,u);switch(a){case-1:return i;case 0:return Un(n,r,s)
+;case 1:return Yn(n,r,s);case 2:return jn(n,r,s);case 3:return Mn(n,r,s)}}(n,r,e,u);return i instanceof Array?i:[i]}
+return n.CASES=r,n.Case=e,n.Engine=ee,n.Gender=s,n.Lemma=H,n.LocativeForm=c,n.LocativeFormAttribute=h,
 n.createLemma=function(n){return H.create(n)},n.createLemmaOrNull=function(n){return H.createOrNull(n)},n}({});
 //# sourceMappingURL=RussianNouns.es5.js.map

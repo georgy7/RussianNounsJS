@@ -199,18 +199,36 @@ const ok2 = [
 ];
 const okExceptions = [
     'инок', 'исток',
-    'обморок', 'порок', 'пророк', 'сток', 'урок'
+    'обморок', 'порок', 'пророк', 'сток', 'урок',
+    // Words with stable О that the heuristic incorrectly drops
+    'белосток', 'быстроток', 'ливнесток', 'прямоток', 'фототок',
+    'взволок', 'дымоволок', 'изволок', 'наволок', 'переволок', 'подволок',
+    'абдуразок', 'алок', 'амок', 'диплодок', 'монокок', 'монегасок',
+    'заток', 'зарок', 'сулок', 'морок', 'волок', 'щелок',
+    'едок', 'седок', 'экивок', 'лежебок', 'ничевок',
+    'горе-пророк', 'лжепророк', 'полуобморок',
+    // Loan words / non-diminutives with stable О in -шок
+    'артишок', 'электрошок', 'ашок'
 ];
+// Diminutive suffix with mobile О — О drops before -и in plural
+const okDiminutive = ['ушок'];
 
 export function okWord(lcWord) {
-    return (endsWithAny(lcWord, ['чек', 'шек']) && (lcWord.length >= 6))
-        || endsWithSuffix(lcWord, ok1) || (lcWord.endsWith('ок') && (
-            !lcWord.endsWith('шок') && !okExceptions.includes(lcWord)
-            && !endsWithAny(lcWord, ok2)
-            && !bincludes(vowels, charFromEnd(lcWord, 3))
-            && (bincludes(vowels, charFromEnd(lcWord, 4)) || endsWithAny(dropLast(lcWord, 2), ['ст', 'рт']))
-            && lcWord.length >= 4
-        ));
+    if (endsWithAny(lcWord, ['чек', 'шек']) && lcWord.length >= 6) return true;
+    if (endsWithSuffix(lcWord, ok1)) return true;
+    if (!lcWord.endsWith('ок') || lcWord.length < 4) return false;
+    // Diminutive suffixes: О drops before -и in plural
+    if (endsWithAny(lcWord, okDiminutive)) return true;
+    // Exceptions: words with stable О (О must NOT drop)
+    if (okExceptions.includes(lcWord)) return false;
+    // Suffixes with stable О: compounds, technical terms, loan words — О stays
+    if (endsWithAny(lcWord, ok2)) return false;
+    // Heuristic: О stays when vowel before the C+ок cluster (e.g. поток, восток)
+    if (bincludes(vowels, charFromEnd(lcWord, 3))) return false;
+    // О drops for single-consonant stems with vowel at position 4,
+    // or stems ending in ст/рт (e.g. горшок, молоток)
+    return bincludes(vowels, charFromEnd(lcWord, 4))
+        || endsWithAny(dropLast(lcWord, 2), ['ст', 'рт']);
 }
 
 /**
