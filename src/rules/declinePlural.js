@@ -2,7 +2,7 @@ import { FEM, MASC, NEU, COM } from "../Gender.js";
 import { getIntGender } from "../Lemma.js";
 import { getNounStem0, egoSoftPlural } from "./common.js";
 import { surnameType1Plural } from "./names.js";
-import { endsWithSuffix } from "../utils/trie.js";
+import { createReversedTrie, endsWithSuffix } from "../utils/trie.js";
 import { bincludes, lcBit, vowels, consonantsExceptJ, LOWERCASE_A, UPPERCASE_A } from "../utils/alphabet.js";
 import { toLowerCaseRu, upperLike } from "../utils/letterCase.js";
 import { init, last, dropLast, charFromEnd, hasChar, endsWithAny, unYo } from "../utils/strings.js";
@@ -77,8 +77,8 @@ const PLURAL_STEM_ROW = { 3: 0, 5: 1, 6: 2, 7: 2 };
 const GENITIVE_STRESS_DEPENDENT = ['жки', 'шки', 'чки', 'ножны'];
 const GENITIVE_CONSONANT_CLUSTERS = ['кн', 'кл', 'дк', 'нк', 'пк', 'зк', 'рк', 'тк', 'вк', 'лк', 'мк'];
 const GENITIVE_SESTRY = ['сестры', 'сёстры', 'серьги'];
-const GENITIVE_SOFT_CLUSTERS = ['льц', 'сьм', 'деньг', 'ьк', 'йк', 'дьб'];
-const GENITIVE_ZEMLI = ['земли', 'петли', 'пли', 'вли'];
+const GENITIVE_SOFT_CLUSTERS = ['льц', 'сьм', 'деньг', 'ьк', 'йк', 'дьб', 'рьм'];
+const GENITIVE_LI = createReversedTrie(['земли', 'петли', 'бли', 'пли', 'вли', 'туфли', 'вафли']);
 const GENITIVE_YAT_DEVER = ['зять', 'деверь'];
 
 
@@ -98,6 +98,8 @@ export function declinePlural(engine, lemma, caseIndex, plural) {
                 return init(plural) + 'ей';
             } else if ((lcPlural.endsWith('вны') || lcPlural.endsWith('полусотни')) && lcPlural !== 'овны') {
                 return dropLast(plural, 2) + 'ен';
+            } else if ('княжны' === lcPlural) {
+                return dropLast(plural, 2) + 'он';
             }
         } else if (grCaseNumber === 5) {
             if ((lcPlural.endsWith('дети') || lcPlural.endsWith('люди'))
@@ -141,8 +143,13 @@ export function declinePlural(engine, lemma, caseIndex, plural) {
     } else {
         const declension = lemma.getDeclension();
 
+        // Genitive Case form without an ending
         const genitiveStem = () => {
             const lcStem = toLowerCaseRu(stem);
+
+            // TODO: Resolve this contradiction:
+            // How can we check whether the stress falls on the ending if these word forms have no endings!
+            // In words like "кишок", the stressed "о" is actually part of the suffixes.
 
             if ((
                 endsWithAny(lcStem, GENITIVE_CONSONANT_CLUSTERS) &&
@@ -258,7 +265,7 @@ export function declinePlural(engine, lemma, caseIndex, plural) {
                         } else if (isZYaFamily(lcPlural)) {
                             return init(plural) + 'ёв';
                         } else if (endsInYaIa(lcPlural)) {
-                            if (MASC === gender) {
+                            if ((MASC === gender) || (lcPlural === 'ружья') || (lcPlural === 'фоторужья')) {
                                 return dropLast(plural, 2) + 'ей';
                             } else {
                                 return dropLast(plural, 2) + 'ий';
@@ -362,7 +369,7 @@ export function declinePlural(engine, lemma, caseIndex, plural) {
             ) {
                 const end = last(stem);
                 return dropLast(stem, 2) + upperLike('е', end) + end;
-            } else if (endsWithAny(lcPlural, GENITIVE_ZEMLI)) {
+            } else if (endsWithSuffix(lcPlural, GENITIVE_LI)) {
                 return init(stem) + 'ель';
             } else {
                 return stem + 'ь';
