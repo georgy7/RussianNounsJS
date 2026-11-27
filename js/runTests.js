@@ -10,6 +10,9 @@
  * Usage:
  *   node js/runTests.js            # metrics only
  *   node js/runTests.js --logs     # also write all_errors.log + frequent_errors.log
+ *                                 #   and all_warnings.log + frequent_warnings.log
+ *                                 #   (warnings are logged per form, so a word
+ *                                 #   with errors can appear in both logs)
  */
 
 const path = require('path');
@@ -114,23 +117,23 @@ console.log('Правильные формы во множественном ч�
 console.log(`\nВсего слов: ${counters.totalWords}, файлов: ${totalFiles}, лемм: ${totalLemmas}`);
 console.log(`Ошибок: ${wrongResults.length}, предупреждений: ${warnResults.length}`);
 
-// ---- Error logs ----
+// ---- Logs (errors + warnings) ----
 if (writeLogs) {
     const caseNames = ['им.п.', 'род.п.', 'дат.п.', 'вин.п.', 'твор.п.', 'предл.п.', 'мест.п.'];
     const pCaseNames = ['им.п.', 'род.п.', 'дат.п.', 'вин.п.', 'твор.п.', 'предл.п.'];
 
-    function buildErrorEntry(r) {
-        const failures = [];
+    function buildEntry(r, field) {
+        const items = [];
         for (let j = 0; j < r.wordForms.length; j++) {
             const wf = r.wordForms[j];
-            if (wf && wf.failure) {
-                failures.push(`  синг ${caseNames[j]}: ожидал «${wf.expected}», получил «${wf.actual}»`);
+            if (wf && wf[field]) {
+                items.push(`  синг ${caseNames[j]}: ожидал «${wf.expected}», получил «${wf.actual}»`);
             }
         }
         for (let j = 0; j < r.pluralForms.length; j++) {
             const pf = r.pluralForms[j];
-            if (pf && pf.failure) {
-                failures.push(`  мн. ${pCaseNames[j]}: ожидал «${pf.expected}», получил «${pf.actual}»`);
+            if (pf && pf[field]) {
+                items.push(`  мн. ${pCaseNames[j]}: ожидал «${pf.expected}», получил «${pf.actual}»`);
             }
         }
         return {
@@ -142,36 +145,49 @@ if (writeLogs) {
             animate: r.animate,
             declension: r.declension || '—',
             frequent: r.frequent,
-            failures
+            items
         };
     }
 
-    function formatErrorEntry(e) {
+    function formatEntry(e) {
         let s = `${e.lemma} | #${e.row} | род: ${e.gender} | склон: ${e.declension} | `;
         s += `pltm=${e.pluraleTantum} fixd=${e.indeclinable} anim=${e.animate} freq=${e.frequent}\n`;
-        for (const f of e.failures) s += f + '\n';
+        for (const f of e.items) s += f + '\n';
         s += '\n';
         return s;
     }
 
-    // Collect ALL errors
-    const allErrorEntries = [];
-    for (const r of results) {
-        if (r.status !== 'wrong') continue;
-        allErrorEntries.push(buildErrorEntry(r));
+    function hasWarningForm(r) {
+        return r.wordForms.some(wf => wf && wf.warning)
+            || r.pluralForms.some(pf => pf && pf.warning);
     }
 
-    // Sort alphabetically by lemma (Russian locale)
-    allErrorEntries.sort((a, b) => a.lemma.localeCompare(b.lemma, 'ru'));
+    function writeLogs(predicate, field, allLogName, freqLogName, labelAll, labelFreq) {
+        // Collect ALL entries matching the predicate
+        const allEntries = [];
+        for (const r of results) {
+            if (!predicate(r)) continue;
+            allEntries.push(buildEntry(r, field));
+        }
 
-    // Write all errors log
-    const allLogPath = path.join(__dirname, '..', 'all_errors.log');
-    fs.writeFileSync(allLogPath, allErrorEntries.map(formatErrorEntry).join(''), 'utf8');
-    console.log(`\nВсе ошибки: ${allLogPath} (${allErrorEntries.length} слов)`);
+        // Sort alphabetically by lemma (Russian locale)
+        allEntries.sort((a, b) => a.lemma.localeCompare(b.lemma, 'ru'));
 
-    // Write frequent-only log (inherits sorted order)
-    const freqEntries = allErrorEntries.filter(e => e.frequent);
-    const freqLogPath = path.join(__dirname, '..', 'frequent_errors.log');
-    fs.writeFileSync(freqLogPath, freqEntries.map(formatErrorEntry).join(''), 'utf8');
-    console.log(`Частотные ошибки: ${freqLogPath} (${freqEntries.length} слов)`);
+        // Write all log
+        const allLogPath = path.join(__dirname, '..', allLogName);
+        fs.writeFileSync(allLogPath, allEntries.map(formatEntry).join(''), 'utf8');
+        console.log(`\n${labelAll}: ${allLogPath} (${allEntries.length} слов)`);
+
+        // Write frequent-only log (inherits sorted order)
+        const freqEntries = allEntries.filter(e => e.frequent);
+        const freqLogPath = path.join(__dirname, '..', freqLogName);
+        fs.writeFileSync(freqLogPath, freqEntries.map(formatEntry).join(''), 'utf8');
+        console.log(`${labelFreq}: ${freqLogPath} (${freqEntries.length} слов)`);
+    }
+
+    writeLogs(r => r.status === 'wrong', 'failure', 'all_errors.log', 'frequent_errors.log', 'Все ошибки', 'Частотные ошибки');
+    // Warnings are collected per form, not per word: a word whose overall
+    // status is 'wrong' may still have warning forms, and those must show
+    // up in the warnings log too.
+    writeLogs(hasWarningForm, 'warning', 'all_warnings.log', 'frequent_warnings.log', 'Все предупреждения', 'Частотные предупреждения');
 }

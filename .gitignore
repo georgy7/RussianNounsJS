@@ -10,6 +10,8 @@
 annotated_*.txt
 all_errors.log
 frequent_errors.log
+all_warnings.log
+frequent_warnings.log
 RN.js
 *.CP1251.js
 *.8bit.js
