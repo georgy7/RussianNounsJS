@@ -12,6 +12,10 @@ import { bincludes, consonants, vowelCount } from "../utils/alphabet.js";
 import { toLowerCaseRu, upperLike } from "../utils/letterCase.js";
 import { init, last, takeLast, charFromEnd, hasChar, endsWithAny, unYo } from "../utils/strings.js";
 import { locativeDictionary, toLocativeDictionaryKey } from "../settings/locativeDictionary.js";
+import {
+    prepositionalEWords,
+    prepositionalESuffixes
+} from "../settings/prepositionalESuffixes.js";
 import { extractDeclensionType, LDT_PREP, LDT_U } from "../LocativeForm.js";
 import { fastClone, getIntGender } from "../Lemma.js";
 
@@ -333,11 +337,14 @@ export function decline1(engine, lemma, caseIndex) {
                     } else if (endsWithAny(lcWord, ['воробей'])) {
                         const i = init(head);
                         return i + upperLike('ье', last(i));
-                    } else if ((endsWithSuffix(lcWord, jeEndings)) &&
-                        !endsWithAny(lcWord, [
-                        'запястье', 'здоровье', 'изголовье',
-                        'платье'
-                    ])) {
+                    } else if (lcWord.endsWith('ье') &&
+                            (prepositionalEWords.has(unYo(lcWord)) ||
+                             endsWithSuffix(unYo(lcWord), prepositionalESuffixes))) {
+                        // Invariable -e prepositional form ((о) бе́ганье, в
+                        // здоро́вье): skip to the generic `stem + 'е'` path below.
+                        break;
+                    } else if (endsWithSuffix(lcWord, jeEndings) ||
+                            lcWord.endsWith('ье')) {
                         return head + 'и';
                     } else if ((lcLastChar === 'й') || ('иё' === takeLast(lcWord, 2))) {
                         return eiStem() + 'е';
