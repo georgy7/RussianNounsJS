@@ -5,6 +5,7 @@ var window = self;
 
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
     importScripts('dist/RussianNouns.umd.js');
+    importScripts('zaliznyakPrepositional.js');
     importScripts('testCore.js');
 }
 

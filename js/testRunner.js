@@ -78,6 +78,7 @@
                 };
 
                 await import('./dist/RussianNouns.umd.js');
+                await import('./zaliznyakPrepositional.js');
                 await import('./testCore.js');
                 await import("./test2.js");
             }

@@ -164,6 +164,38 @@ function ojejojuejuStatus(expected, actual, caseType, rn) {
 }
 
 // ---------------------------------------------------------------------------
+// Zaliznyak prepositional-case truth (optional external module)
+// ---------------------------------------------------------------------------
+
+// js/zaliznyakPrepositional.js (UMD): in the browser/Worker it is loaded as
+// a script before this one and exposes the `zaliznyakPrepositional` global;
+// in Node.js it is required on demand. When the module is unavailable the
+// tests fall back to the corpus-only behavior.
+var zaliznyakCache = undefined;
+function getZaliznyakPrepositional() {
+    if (zaliznyakCache === undefined) {
+        var m = null;
+        if (typeof self !== 'undefined' && self.zaliznyakPrepositional) {
+            m = self.zaliznyakPrepositional;
+        } else if (typeof window !== 'undefined' && window.zaliznyakPrepositional) {
+            m = window.zaliznyakPrepositional;
+        } else {
+            try {
+                m = require('./zaliznyakPrepositional.js');
+            } catch (e) {
+                m = null;
+            }
+        }
+        zaliznyakCache = m || null;
+    }
+    return zaliznyakCache;
+}
+
+function unYoString(s) {
+    return s.replaceAll('\u0451', '\u0435').replaceAll('\u0401', '\u0415');
+}
+
+// ---------------------------------------------------------------------------
 // Singular evaluation
 // ---------------------------------------------------------------------------
 
@@ -205,6 +237,37 @@ function evaluateSingularCase(actual, expected, caseType, lemma, rn) {
     })();
 
     let ok, failure, warning = false;
+
+    // Zaliznyak-based truth switch: for the prepositional/locative case of
+    // neuter -ье words, when the corpus expects a single form and the forms
+    // differ only in the final е/и (ё-insensitive), the prepositional form
+    // marked by Zaliznyak's dictionary is the source of truth instead of
+    // the corpus form: matching it is 'ok', deviating from it is a warning.
+    // See js/zaliznyakPrepositional.js for the data and its provenance.
+    if ([rn.Case.PREPOSITIONAL, rn.Case.LOCATIVE].includes(caseType) &&
+        lemma.getGender() === rn.Gender.NEUTER &&
+        unYoString(lemma.text()).endsWith('ье') &&
+        sameCount && actual.length === 1 && expected.length === 1) {
+        const exp = unYoString(expected[0]);
+        const act = unYoString(actual[0]);
+        const eLast = exp[exp.length - 1];
+        const aLast = act[act.length - 1];
+        if ((eLast === '\u0435' || eLast === '\u0438') &&
+            (aLast === '\u0435' || aLast === '\u0438') &&
+            exp.slice(0, -1) === act.slice(0, -1)) {
+            const actVerdict = aLast === '\u0435' ? 'e' : 'i';
+            const ending = getZaliznyakPrepositional() ?
+                getZaliznyakPrepositional().getEnding(lemma.text()) : null;
+            if (ending === 'both' || ending === actVerdict) {
+                ok = true; failure = false; warning = false;
+                return { ok, failure, warning, failureOrWarning: false };
+            }
+            if (ending !== null) {
+                ok = false; failure = false; warning = true;
+                return { ok, failure, warning, failureOrWarning: true };
+            }
+        }
+    }
 
     if ((everyExpectedIsInActual && sameCount) ||
         ojejojuejuStatus(expected, actual, caseType, rn) === 'valid') {
@@ -468,6 +531,7 @@ return {
     knowThyself,
     Unpacker,
     testGender,
+    evaluateSingularCase,
     createCounters: () => ({
         totalCases: 0,
         wrongCases: 0,

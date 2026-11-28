@@ -83,6 +83,16 @@ for (const letter of letters) {
 console.log('\n');
 
 // ---- Summary metrics ----
+// NOTE: two different warning metrics are reported (and to the web UI):
+//   "Правильные слова с предупреждениями" (correctWordsWithWarningsSingular)
+//     = words with a singular warning and no singular error (a plural error
+//       is still allowed). This is the number shown by testing.html
+//       ("Слова с предупреждениями в ед. ч.").
+//   "предупреждений" (results with status 'hasWarnings')
+//     = words with no errors at all and at least one warning (singular or
+//       plural). Hence the two numbers differ: words with a singular warning
+//       plus an error are excluded from the latter but counted in the former,
+//       while words with a plural-only warning are the opposite.
 const wrongResults = results.filter(r => r.status === 'wrong');
 const warnResults = results.filter(r => r.status === 'hasWarnings');
 
