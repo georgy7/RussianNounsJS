@@ -73,7 +73,7 @@ let coat = Lemma.create({
 rne.decline(coat, Case.GENITIVE);
 // ◂ [ "пальто" ]
 
-getDeclension(coat);
+coat.getDeclension();
 // ◂ -1
 
 

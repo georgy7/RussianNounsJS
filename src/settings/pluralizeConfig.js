@@ -132,16 +132,6 @@ export const YA3_SOFT_STEM_WORDS = [
 ];
 
 // ============================================================
-// Data: Specific words with unique plural handling.
-// ============================================================
-export const SYN_CHILDREN = ['сын', 'человек'];
-
-export const YA2_YA3_WORDS = {
-    YA2: ['соболь'],
-    YA3: ['клин', 'колос', 'ком', 'край']
-};
-
-// ============================================================
 // Data: Words ending in -енок/-ёнок with special plural forms.
 // ============================================================
 export const YONOK_WORDS = [
@@ -171,28 +161,6 @@ export const YI_WORDS = [
     'жеребей',
     'ирей',
     'репей', 'чирей'
-];
-
-// ============================================================
-// Data: Words ending in -ок/-ёк with special -ка plural.
-// ============================================================
-export const OK_WORDS_PREFIXES = [
-    'лапоток', 'желток'
-];
-
-export const OK_WORDS_SUFFIXES = [
-    'нишок', 'ришок', 'ишек'
-];
-
-export const OK_WORDS_EXACT = [
-    'поток', 'приток', 'переток', 'проток', 'биоток', 'электроток',
-    'восток', 'водосток', 'водоток', 'воток',
-    'знаток'
-];
-
-export const OK_WORDS_EXCEPTIONS = [
-    'инок', 'исток',
-    'обморок', 'порок', 'пророк', 'сток', 'урок'
 ];
 
 // ============================================================
@@ -253,20 +221,6 @@ export function matchesAYaWords2(lcWord, lemma) {
     const a = lemma.isAnimate();
     return (!a && endsWithSuffix(lcWord, A_YA_WORDS2_SUFFIXES_INANIMATE)) ||
         (a && endsWithSuffix(lcWord, A_YA_WORDS2_SUFFIXES_ANIMATE));
-}
-
-/**
- * Check if a word is in the yonok (ёнок/енок) family.
- * @param {string} lcWord - lowercase word
- * @param {Object} lemma - Lemma object
- * @returns {string|null} - 'ёнок', 'енок', 'ёночек', 'онок' or null
- */
-export function getYonokType(lcWord, lemma) {
-    if (lcWord.endsWith('ёнок') && lemma.isAnimate()) return 'ёнок';
-    if (lcWord.endsWith('енок') && lemma.isAnimate()) return 'енок';
-    if (lcWord.endsWith('ёночек') && lemma.isAnimate()) return 'ёночек';
-    if (lcWord.endsWith('онок') && endsWithAny(lcWord, ['ж', 'ш', 'ч']) && lemma.isAnimate()) return 'онок';
-    return null;
 }
 
 /**

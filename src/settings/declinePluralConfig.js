@@ -374,15 +374,6 @@ export function isSotni(lcPlural) {
 }
 
 /**
- * Check if a word ends in -семры/-сёстры/-ерьги.
- * @param {string} lcPlural - lowercase plural word
- * @returns {boolean}
- */
-export function isSestryFamily(lcPlural) {
-    return endsWithAny(lcPlural, ['сестры', 'сёстры', 'серьги']);
-}
-
-/**
  * Check if a word ends in -мена but not -семена/-стремена.
  * @param {string} lcPlural - lowercase plural word
  * @returns {string|null} - 'мена' or null
@@ -445,19 +436,6 @@ export function getYtsyEnding(lcPlural) {
 }
 
 /**
- * Check if a word ends in -ки with specific constraints.
- * @param {string} lcPlural - lowercase plural word
- * @param {string} lastOf2Initial - second to last character
- * @returns {boolean}
- */
-export function isKiWord(lcPlural, lastOf2Initial) {
-    if (!lcPlural.endsWith('ки')) return false;
-    if (lastOf2Initial === 'ь') return true;
-    if (lastOf2Initial && ['ж', 'ш', 'ч'].includes(lastOf2Initial)) return true;
-    return false;
-}
-
-/**
  * Check if a word ends in -йки.
  * @param {string} lcPlural - lowercase plural word
  * @returns {boolean}
@@ -485,15 +463,6 @@ export function isGrozdia(lcPlural) {
 }
 
 /**
- * Check if a word ends in -ии with a vowel before it.
- * @param {string} lcPlural - lowercase plural word
- * @returns {boolean}
- */
-export function endsInIiAfterVowel(lcPlural) {
-    return lcPlural.endsWith('ии') && lcPlural.length >= 3;
-}
-
-/**
  * Check if a word ends in -мессии.
  * @param {string} lcPlural - lowercase plural word
  * @returns {boolean}
@@ -511,38 +480,3 @@ export function isChaKleFamily(lcPlural) {
     return ['ча', 'кле', 'холу', 'ху'].includes(lcPlural.slice(0, -1));
 }
 
-/**
- * Check if a word ends in -овичи/-евичи.
- * @param {string} lcPlural - lowercase plural word
- * @returns {boolean}
- */
-export function endsInOvichi(lcPlural) {
-    return lcPlural.endsWith('овичи') || lcPlural.endsWith('евичи');
-}
-
-/**
- * Check if a word ends in -дети/-люди (but not нелюди).
- * @param {string} lcPlural - lowercase plural word
- * @returns {boolean}
- */
-export function endsInDetiLiudi(lcPlural) {
-    return (lcPlural.endsWith('дети') || lcPlural.endsWith('люди')) && !lcPlural.endsWith('нелюди');
-}
-
-/**
- * Check if a word ends in -вери/-дочери.
- * @param {string} lcPlural - lowercase plural word
- * @returns {boolean}
- */
-export function endsInVeriDocheri(lcPlural) {
-    return lcPlural.endsWith('вери') || lcPlural.endsWith('дочери');
-}
-
-/**
- * Check if a word ends in -вны/-полусотни (but not овны).
- * @param {string} lcPlural - lowercase plural word
- * @returns {boolean}
- */
-export function endsInVny(lcPlural) {
-    return (lcPlural.endsWith('вны') || lcPlural === 'полусотни') && lcPlural !== 'овны';
-}

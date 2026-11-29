@@ -380,6 +380,4 @@ export function declinePlural(engine, lemma, caseIndex, plural) {
         }
 
     }
-
-    return plural;
 }

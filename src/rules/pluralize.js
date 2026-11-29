@@ -27,14 +27,6 @@ import { init, last, takeLast, dropLast, charFromEnd, hasChar, endsWithAny, unYo
 import { getPluralForms } from '../settings/irregularNouns.js';
 import {
     YA_D1_SOFT_STEM,
-    A_YA_WORDS,
-    A_YA_WORDS3,
-    A_YA_WORDS4,
-    YA2_SOFT_STEM_WORDS,
-    YA3_SOFT_STEM_WORDS,
-    SOFT_SIGN_ONLY_NEUTER,
-    YI_WORDS,
-    YONOK_WORDS,
     matchesAYaWords2,
     getAYaWordsCategory,
     isYa2Pattern,
