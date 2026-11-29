@@ -1,4 +1,4 @@
-import { CaseIndices } from "./Case.js";
+import { toCaseIndex } from "./Case.js";
 import { Lemma } from "./Lemma.js";
 import { makeDefaultStressDictionary } from "./settings/defaultStressDictionary.js";
 import { decline0 } from "./rules/decline0.js";
@@ -20,15 +20,17 @@ export class Engine {
     sd = makeDefaultStressDictionary();
 
     /**
-     *
      * @param {RussianNouns.Lemma|Object} lemma Nominative singular word with metadata.
-     * @param {string} grammaticalCase Case.
+     * @param {string|number} grammaticalCase Case name (one of the `Case` values)
+     * or its zero-based index in `CASES` (0 — nominative ... 6 — locative).
      * @param {string} pluralForm Plural form.
      * If provided, the result will be in plural.
      * Ignored for plurale tantum.
      * @returns {Array} Array, since there can be secondary genitive and accusative cases. Feminine
      * nouns in instrumental can have either -ей/-ой or -ею/-ою endings.
      * The second prepositional case (locative) is not included in the prepositional.
+     * An unknown case (a case name not in `CASES` or an index outside 0..6)
+     * yields an empty result `[undefined]`, no exception is thrown.
      */
     decline(lemma, grammaticalCase, pluralForm) {
         const lemmaObject = Lemma.create(lemma);
@@ -37,10 +39,11 @@ export class Engine {
                 (toLowerCaseRu(pluralForm.charAt(0)) !== pluralForm.charAt(0)) :
                 (lemmaObject.lower().charCodeAt(0) !== lemmaObject.text().charCodeAt(0));
 
-        return capitalizeAll(
-            shouldBeCapitalized,
-            declineAsList(this, lemmaObject, grammaticalCase, pluralForm)
-        );
+        const forms = declineAsList(this, lemmaObject, grammaticalCase, pluralForm);
+
+        // Unknown case: the internal switch has no matching branch and
+        // the result is undefined — return it as-is, do not capitalize.
+        return (forms[0] === undefined) ? forms : capitalizeAll(shouldBeCapitalized, forms);
     }
 
     /**
@@ -107,7 +110,7 @@ function declineAsList(engine, lemma, grCase, pluralForm) {
 
 function decline(engine, lemma, grCase, pluralForm) {
     const word = lemma.text();
-    const caseIndex = CaseIndices[grCase];
+    const caseIndex = toCaseIndex(grCase);
     const declension = lemma.getDeclension();
 
     if (lemma.isIndeclinable()) {

@@ -81,6 +81,9 @@ coat.getDeclension();
 // There is a list of cases: NOM, GEN, DAT, ACC, INS, PREP.
 // And there is also the locative case as the seventh.
 // It usually matches the prepositional one.
+//
+// You can either iterate over the list of cases by name (as below)
+// or pass the index directly: `rne.decline(mountain, 1)` is the genitive.
 
 let mountain = Lemma.create({
     text: 'гора',

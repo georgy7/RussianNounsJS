@@ -88,6 +88,47 @@ test("API: basic usage", () => {
 });
 
 
+test("API: numeric case indices", () => {
+    const rne = new Engine();
+
+    const mountain = createLemma({ text: 'гора', gender: Gender.FEMININE });
+    const way = createLemma({ text: 'путь', gender: Gender.MASCULINE });
+    const pluralMountain = rne.pluralize(mountain)[0];
+
+    // An index in CASES (0..6) is equivalent to the case name.
+    for (const lemma of [mountain, way]) {
+        const byName = CASES.map(c => rne.decline(lemma, c));
+        const byIndex = CASES.map((_, i) => rne.decline(lemma, i));
+        assert.deepStrictEqual(byIndex, byName);
+    }
+
+    // The same for plural and for the stress dictionary.
+    const byName = CASES.map(c => rne.decline(mountain, c, pluralMountain));
+    const byIndex = CASES.map((_, i) => rne.decline(mountain, i, pluralMountain));
+    assert.deepStrictEqual(byIndex, byName);
+
+    for (const grCase of [Case.INSTRUMENTAL, 4]) {
+        assert.deepStrictEqual(
+            rne.sd.hasStressedEndingSingular(mountain, grCase),
+            rne.sd.hasStressedEndingSingular(mountain, 4));
+        assert.deepStrictEqual(
+            rne.sd.hasStressedEndingPlural(mountain, grCase),
+            rne.sd.hasStressedEndingPlural(mountain, 4));
+    }
+
+    // Unknown cases yield an empty result, no exception is thrown.
+    // (This must hold for capitalized lemmas as well.)
+    const capital = createLemma({ text: 'Гора', gender: Gender.FEMININE });
+    for (const lemma of [mountain, capital]) {
+        for (const bad of [7, -1, 1.5, 'неизвестный', null]) {
+            const result = rne.decline(lemma, bad);
+            assert.strictEqual(result.length, 1);
+            assert.strictEqual(result[0], undefined);
+        }
+    }
+});
+
+
 test("API: stress dictionary tuning", () => {
     // Изменения настроек должны затрагивать только один движок
     const rne = new Engine();
