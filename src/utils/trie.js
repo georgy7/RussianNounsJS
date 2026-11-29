@@ -54,6 +54,8 @@ export function endsWithSuffix(word, reversedTrie) {
         }
 
     }
+
+    return false;
 }
 
 export function extendAllSuffixes(withString, trie) {

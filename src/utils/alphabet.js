@@ -27,7 +27,22 @@ export function bincludes(mask, lcChar) {
     return (mask & lcBit(lcChar)) !== 0;
 }
 
-export const vowels = 0b11101000000010000100000100100001;
+/**
+ * Build a bitmask of letters for initializing module-level constants
+ * (the Russian alphabet without the yo/e distinction has 32 letters,
+ * so the mask fits in a 32-bit integer; bit n = the nth letter from а).
+ * @param {string} letters - lowercase letters (ё is treated as е)
+ * @returns {number}
+ */
+export function letterMask(letters) {
+    let mask = 0;
+    for (let i = 0; i < letters.length; i++) {
+        mask |= lcBit(letters[i]);
+    }
+    return mask;
+}
+
+export const vowels = letterMask('аеиоуыэюя');
 export const consonants = (~vowels) & ((1 << 26) - 1);
 export const consonantsExceptJ = consonants ^ (1 << 9);
 

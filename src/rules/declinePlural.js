@@ -196,7 +196,7 @@ export function declinePlural(engine, lemma, caseIndex, plural) {
             }
         }
 
-        const lastOf2Initial = charFromEnd(lcPlural, 3);
+        const thirdFromEnd = charFromEnd(lcPlural, 3);
 
         if (FEM !== gender) {
             const inOvBloomCheck = isInOvBloom(lcPlural, OV_BLOOM);
@@ -215,7 +215,7 @@ export function declinePlural(engine, lemma, caseIndex, plural) {
                 ];
             } else if (((gender === COM)
                     && !isEyWord(lcPlural)
-                    && !hasChar('жшч', lastOf2Initial))
+                    && !hasChar('жшч', thirdFromEnd))
                 || (isInZeroBloom(lcPlural, ZERO_BLOOM) && isInExplicitZeroEnding(lcPlural))
                 || (lemma.isAName() && (gender === MASC) && lemma.lower().endsWith('а'))
                 || (lemma.lower() === 'барин')) {
@@ -310,12 +310,12 @@ export function declinePlural(engine, lemma, caseIndex, plural) {
         if (isYiki(lcPlural)) {
             return dropLast(plural, 3) + 'ек';
         } else if (lcPlural.endsWith('ки')) {
-            if (lastOf2Initial === 'ь') {
+            if (thirdFromEnd === 'ь') {
                 const end = last(init(plural));
                 return dropLast(plural, 3) + upperLike('е', end) + end;
-            } else if (hasChar('жшч', lastOf2Initial)) {
+            } else if (hasChar('жшч', thirdFromEnd)) {
                 return genitiveStem();
-            } else if (bincludes(consonantsExceptJ, lastOf2Initial)) {
+            } else if (bincludes(consonantsExceptJ, thirdFromEnd)) {
                 return dropLast(plural, 2) + 'ок';
             }
         }
