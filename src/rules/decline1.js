@@ -12,6 +12,7 @@ import { bincludes, consonants, vowelCount } from "../utils/alphabet.js";
 import { toLowerCaseRu, upperLike } from "../utils/letterCase.js";
 import { init, last, takeLast, charFromEnd, hasChar, endsWithAny, unYo } from "../utils/strings.js";
 import { locativeDictionary, toLocativeDictionaryKey } from "../settings/locativeDictionary.js";
+import { uFormWords } from "../settings/uForm.js";
 import {
     prepositionalEWords,
     prepositionalESuffixes
@@ -27,19 +28,7 @@ const INS = 4;
 const PREP = 5;
 const LOC = 6;
 
-const uForm = new Set((
-    'клей,чай,' +
-    'дом,дух,дым,дымок,газ,год,горошек,' +
-    'жар,жир,квас,' +
-    'пар,пыл,род,рост,' +
-    'сахар,свет,сироп,смех,снег,снежок,сок,сор,спор,срок,соус,спирт,страх,суп,сыр,' +
-    'табак,творог,толк,торф,туман,' +
-    'убыток,укроп,уксус,ход,' +
-    'цемент,чеснок,' +
-    'шаг,шик,' +
-    'шиповник,' + // про отвар/сироп
-    'шоколад,шорох,шум,яд'
-).split(','));
+const uForm = new Set(uFormWords);
 
 const uFormBloom = new BloomFilter();
 uForm.forEach(w => uFormBloom.addInteger(calculateHash(w)));

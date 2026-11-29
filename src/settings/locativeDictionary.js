@@ -93,7 +93,7 @@ function makeDefaultLocativeDictionary() {
         'повод,' +  // harness strap (possibly a circumstance - metaphorical harness, not sure)
         'бочок,' +  // to lie on one's side, i.e., lying with the side down (rarely used)
         'борт,воз,горб,кол,мост,плот,сук,' +
-        'х' + String.fromCharCode(1091) + 'й'
+        'хуй'
     );
     addConfig(masc, leftShift(LFA_OBJ_W_SURFACE), na, '' +
         'крюк,болт',
