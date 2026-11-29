@@ -104,13 +104,22 @@ export function decline1(engine, lemma, caseIndex) {
 
     const schWord = () => hasChar('чщ', last(lcStem));
 
+    const hasUForm = () => !lemma.isAnimate() && uFormBloom.hasInteger(lemma._hash) && uForm.has(lcWord);
+
     function addUForm(r) {
-        if (!lemma.isAnimate() && uFormBloom.hasInteger(lemma._hash) && uForm.has(lcWord)) {
-            if (lcLastChar === 'й') {
-                r.push(init(word) + upperLike('ю', last(word)));
+        if (!hasUForm()) return r;
+        if (lcLastChar === 'й') {
+            r.push(init(word) + upperLike('ю', last(word)));
+        } else if (lcLastChar === 'ь') {
+            if (lcWord.endsWith('ень') || lcWord.endsWith('оть')) {
+                // Zero grade before -ю: "щёбень" -> "щебню",
+                // "дёготь" -> "дёгтю" (the vowel drops).
+                r.push(word.slice(0, -3) + word.slice(-2, -1) + upperLike('ю', last(word)));
             } else {
-                r = r.concat(eStem(stressedEnding, stem, s => s + upperLike('у', last(s))));
+                r.push(init(word) + upperLike('ю', last(word)));
             }
+        } else {
+            r = r.concat(eStem(stressedEnding, stem, s => s + upperLike('у', last(s))));
         }
         return r;
     }
@@ -144,18 +153,26 @@ export function decline1(engine, lemma, caseIndex) {
                         let r = [eiStem() + 'я'];
                         return addUForm(r);
                     } else if (soft() && !schWord()) {
-                        return stem + 'я';
+                        return addUForm([stem + 'я']);
                     }
                     break;
 
-                case 'ц':
-                    return tsStem(word, lemma) + 'ца';
+                case 'ц': {
+                    let r = [tsStem(word, lemma) + 'ца'];
+                    if (hasUForm()) r.push(tsStem(word, lemma) + 'цу');
+                    return r;
+                }
 
-                case 'к':
+                case 'к': {
                     if (okWord(lcWord)) {
-                        return init(head) + 'ка';
+                        let r = [init(head) + 'ка'];
+                        // The diminutive -о- drops in the -у variant too:
+                        // "дымка" / "дымку", not "дымоку".
+                        if (hasUForm()) r.push(init(head) + 'ку');
+                        return r;
                     }
                     break;
+                }
 
                 case 'о':
                     if (endsWithAny(lcWord, ['шко']) && (getIntGender(lemma) === MASC)) {
