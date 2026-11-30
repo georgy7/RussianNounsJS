@@ -33,13 +33,25 @@
 
 ### Bundlers, backend
 
+```shell
+npm i --save russian-nouns-js
 ```
-npm i --save russian-nouns-js@next
-```
+
+This installs the latest stable release.
 
 ```js
 import { Case, Gender, Lemma, Engine } from "russian-nouns-js";
 ```
+
+If you want to try the newest changes before they make it into a stable
+release, install from the `next` delivery channel instead — it always
+carries the newest (as yet not necessarily stable) state of the library:
+
+```shell
+npm i --save russian-nouns-js@next
+```
+
+The module itself and its import statement stay the same.
 
 ## Usage
 
