@@ -86,7 +86,7 @@ export class Engine {
         const o = Lemma.create(lemma);
         const declension = o.getDeclension();
 
-        if (declension && (declension >= 0)) {
+        if ((declension >= 0) && (declension <= 3)) {
             const configs = locativeDictionary.get(toLocativeDictionaryKey(o));
             if (configs instanceof Array) {
                 return configs.map(config => new LocativeForm(

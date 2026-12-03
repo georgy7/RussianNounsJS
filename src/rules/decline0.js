@@ -32,6 +32,10 @@ export function decline0(engine, lemma, caseIndex) {
                 return [word + 'тей', word + 'тею'];
         }
     } else {
-        throw new Error('unsupported');
+        // The program can reach this branch only due to a bug: the only
+        // words with different declensions in Russian are «путь» and «дитя»
+        // (neuter words in -мя are handled by us as the third declension).
+        // We return the word unchanged instead of throwing an exception.
+        return word;
     }
 }

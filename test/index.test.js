@@ -259,6 +259,50 @@ test("API: stress dictionary tuning", () => {
 });
 
 
+test("API: stress dictionary flag isolation", () => {
+    // A word that is (and will stay) absent from the default stress
+    // dictionary. It ends in -ь, so the instrumental soft branch yields
+    // -ом for a stressed ending and -ем otherwise — an observable
+    // stress effect.
+
+    const make = (surname) => createLemma({
+        text: 'абвгдежзиклмь',
+        gender: Gender.MASCULINE,
+        surname
+    });
+
+    const stem = 'абвгдежзиклм';
+    const both = stem + 'ом'; // stressed ending
+    const soft = stem + 'ем'; // unstressed ending
+
+    // 1. An entry stored for a surname must NOT be visible to a plain
+    //    query of the same word.
+    const rne = new Engine();
+    rne.sd.put(make(true), 'SSSSbSS-SSSSSS');
+
+    let result = rne.decline(make(true), Case.INSTRUMENTAL);
+    assert.strictEqual(result.length, 2, 'surname query sees the entry');
+    assert.ok(result.includes(both) && result.includes(soft));
+
+    result = rne.decline(make(false), Case.INSTRUMENTAL);
+    assertHasOneItem(result, soft,
+        'a plain query must not see the surname-specific entry');
+
+    // 2. The reverse direction: an entry stored without special flags
+    //    must be visible to a query with them (the general fallback).
+    const rne2 = new Engine();
+    rne2.sd.put(make(false), 'SSSSbSS-SSSSSS');
+
+    result = rne2.decline(make(false), Case.INSTRUMENTAL);
+    assert.strictEqual(result.length, 2, 'plain query sees the entry');
+
+    result = rne2.decline(make(true), Case.INSTRUMENTAL);
+    assert.strictEqual(result.length, 2,
+        'a surname query falls back to the flagless entry');
+    assert.ok(result.includes(both) && result.includes(soft));
+});
+
+
 test("API: getLocativeForms basic usage", () => {
     const rne = new Engine();
 

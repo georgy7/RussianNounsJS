@@ -39,7 +39,7 @@ export function decline2(engine, lemma, caseIndex) {
     // Surnames of the -ов/-ев type (Салтыкова, Абалихина) take -ов- endings.
     // Other -а/-я surname forms are declined regularly (Щерба: Щербы, Щербе);
     // the feminine form of such a surname is the same word as the masculine one.
-    const ovSurname = lemma.isASurname() && !lcWord.endsWith('да') &&
+    const ovSurname = lemma.isASurname() &&
         !nonOvSurnames.has(lcWord) &&
         (getIntGender(lemma) === FEM || getIntGender(lemma) === COM) &&
         (lcWord.endsWith('ова') || lcWord.endsWith('ева') ||

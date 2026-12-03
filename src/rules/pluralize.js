@@ -209,7 +209,11 @@ export function pluralize(engine, lemma) {
         } else if (lcWord.endsWith('дитя')) {
             return [dropLast(word, 3) + 'ети'];
         }
-        throw new Error('unsupported mixed declension word');
+        // As in decline0: the only words with different declensions are
+        // «путь» and «дитя» (neuter words in -мя go to the third declension),
+        // so this branch is reachable only due to a bug. We treat the word
+        // as indeclinable instead of throwing an exception.
+        return [word];
     }
 
     // ============================================================

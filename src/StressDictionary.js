@@ -21,33 +21,30 @@ export function createStressDictionary() {
     const _data = new Map();
     const _bloomFilter = stressBloomAB.clone();
 
-    const _getKey = (lemma) => {
-        // Five relevant bits: gender (3), indeclinable, animate.
-        return ((lemma._flags & 0b11111) * 0x100000000) + lemma._hash;
+    // A key: [9-bit flags][8-bit ё-position][31-bit word hash],
+    // fits into the Number safe integer range. The flags cover the basic
+    // bits (gender, indeclinable, animate) and the special ones
+    // (surname, name, patronymic, transport).
+    const _key = (flags, yoPosition, hash) => {
+        return (((flags & 0x1FF) << 8) | (yoPosition & 0xFF)) * 0x100000000 + hash;
     };
 
     const _getYoPosition = (lemma) => {
         return (lemma.lower().indexOf('ё') + 1) & 0xFF;
     };
 
-    const _getEntities = (query) => {
-        const homonyms = _data.get(_getKey(query));
-        return homonyms instanceof Array ? homonyms : [];
-    };
-
+    // A two-level lookup: first — an exact match on all flags;
+    // then, if nothing is found, a query with special attributes falls
+    // back to a general entry that was stored without them.
     const _getOne = (query) => {
-        const extraFlags = query._flags & 0xFFE0;
-
-        const entities = _getEntities(query)
-            .filter(pair => (pair[0] & extraFlags) <= extraFlags);
-
-        const exactYo = entities.filter(pair => (pair[0] >> 16) === _getYoPosition(query));
-
-        if (exactYo.length) {
-            return exactYo[0][1];
-        } else if (entities.length) {
-            return entities[0][1];
+        const hash = query._hash;
+        const yoPosition = _getYoPosition(query);
+        const flags = query._flags & 0x1FF;
+        const exact = _data.get(_key(flags, yoPosition, hash));
+        if (exact !== undefined) {
+            return exact;
         }
+        return _data.get(_key(flags & 0b11111, yoPosition, hash));
     };
 
     const _toResult = ch => {
@@ -88,24 +85,14 @@ export function createStressDictionary() {
             }
 
             const lemmaObject = Lemma.create(lemma);
-            const key = _getKey(lemmaObject);
-
-            let homonyms = _data.get(key);
-
-            if (!(homonyms instanceof Array)) {
-                homonyms = [];
-                _data.set(key, homonyms);
-            }
-
-            const extendedFlags = (lemmaObject._flags & 0xFFFF) | (_getYoPosition(lemmaObject) << 16);
-            const found = homonyms.find(ls => extendedFlags === ls[0]);
-
-            if (found) {
-                found[1] = settings;
-            } else {
-                homonyms.push([extendedFlags, settings]);
-            }
-
+            _data.set(
+                _key(
+                    lemmaObject._flags & 0x1FF,
+                    _getYoPosition(lemmaObject),
+                    lemmaObject._hash
+                ),
+                settings
+            );
             _bloomFilter.addInteger(lemmaObject._hash);
         },
 
