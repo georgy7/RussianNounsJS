@@ -16,7 +16,7 @@
 
 import { FEM, MASC, NEU, COM } from '../Gender.js';
 import { getIntGender } from '../Lemma.js';
-import { getNounStem, isMobileOWord, egoEndings, egoSoftMasc, cStem, yoAwareStem } from './common.js';
+import { getNounStem, isMobileOWord, egoEndings, egoSoftMasc, cStem, stemsByStress } from './common.js';
 import { softD1, isAdjectiveLike } from './decline1.js';
 import { specialD3 } from './decline3.js';
 import { createReversedTrie, endsWithSuffix } from '../utils/trie.js';
@@ -128,7 +128,7 @@ function yeruOrI(engine, lemma, word, stem, lcStem, lcWord, stressedEnding, simp
             result.push(softPatronymicForm2() + 'и');
             result.push(simpleFirstPart + 'и');
         } else {
-            result.push(...yoAwareStem(stressedEnding, simpleFirstPart, s => s + 'и'));
+            result.push(...stemsByStress(stressedEnding, simpleFirstPart, s => s + 'и'));
         }
 
     } else if (last(lcWord) === 'ц') {
@@ -140,7 +140,7 @@ function yeruOrI(engine, lemma, word, stem, lcStem, lcWord, stressedEnding, simp
             result.push(softPatronymicForm2() + 'ы');
             result.push(simpleFirstPart + 'ы');
         } else {
-            result.push(...yoAwareStem(stressedEnding, simpleFirstPart, s => s + 'ы'));
+            result.push(...stemsByStress(stressedEnding, simpleFirstPart, s => s + 'ы'));
         }
 
     }

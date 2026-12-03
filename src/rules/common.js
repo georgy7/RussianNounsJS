@@ -270,7 +270,7 @@ export function isMobileOWord(lcWord) {
  * @param {function} transform Post-processing function for the resulting strings (takes a stressed ending flag as the second argument)
  * @return {Array} List of stress-dependent stems — in the same order as the boolean values in the arguments
  */
-export function yoAwareStem(stressedEnding, stem, transform) {
+export function stemsByStress(stressedEnding, stem, transform) {
     const stressList = stressedEnding.length ? stressedEnding : [false];
     return stressList.map(ending => ending ? transform(unYo(stem), ending) : transform(stem, ending));
 }
