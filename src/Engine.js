@@ -8,6 +8,7 @@ import { decline3 } from "./rules/decline3.js";
 import { pluralize } from "./rules/pluralize.js";
 import { declinePlural } from "./rules/declinePlural.js";
 import { locativeDictionary, toLocativeDictionaryKey } from "./settings/locativeDictionary.js";
+import { hyphenPartExceptions } from "./settings/nameExceptions.js";
 import { LocativeForm, extractPreposition, extractDeclensionType, extractAttributes } from "./LocativeForm.js";
 import { toLowerCaseRu, capitalizeAll } from './utils/letterCase.js';
 
@@ -111,6 +112,22 @@ function declineAsList(engine, lemma, grCase, pluralForm) {
 function decline(engine, lemma, grCase, pluralForm) {
     const word = lemma.text();
     const caseIndex = toCaseIndex(grCase);
+
+    // Hyphenated surnames: inflect the components separately
+    // (Римский-Корсаков → Римского-Корсакова; Бонч-Бруевич,
+    // Сухово-Кобылин — leading fragments stay unchanged).
+    if (!pluralForm && lemma.isASurname() && lemma.lower().includes('-')) {
+        return lemma.text().split('-').map(part => {
+            if (hyphenPartExceptions.has(part.toLowerCase())) {
+                return part;
+            }
+            // A component may yield several variants (Римской/Римскою) —
+            // take the first one, as the references do.
+            const r = decline(engine, lemma.derive(part), caseIndex, undefined);
+            return Array.isArray(r) ? r[0] : r;
+        }).join('-');
+    }
+
     const declension = lemma.getDeclension();
 
     if (lemma.isIndeclinable()) {

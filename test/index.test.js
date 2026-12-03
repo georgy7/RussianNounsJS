@@ -88,6 +88,79 @@ test("API: basic usage", () => {
 });
 
 
+test("API: foreign names, surnames and patronymics", () => {
+    const rne = new Engine();
+
+    // Borrowed surname forms are indeclinable when the gender is female.
+    assertHasOneItem(rne.decline({ text: 'Жванко', gender: Gender.FEMININE, surname: true }, Case.GENITIVE), 'Жванко');
+    assertHasOneItem(rne.decline({ text: 'Брегвадзе', gender: Gender.FEMININE, surname: true }, Case.INSTRUMENTAL), 'Брегвадзе');
+    // ... but the masculine form is declined (Ukrainian surnames in -о).
+    assertHasOneItem(rne.decline({ text: 'Жванко', gender: Gender.MASCULINE, surname: true }, Case.GENITIVE), 'Жванка');
+
+    // Borrowed names ending in a vowel are indeclinable.
+    assertHasOneItem(rne.decline({ text: 'Али', gender: Gender.MASCULINE, name: true }, Case.DATIVE), 'Али');
+    assertHasOneItem(rne.decline({ text: 'Клоэ', gender: Gender.FEMININE, name: true }, Case.PREPOSITIONAL), 'Клоэ');
+
+    // Feminine names in -ль are indeclinable; the masculine word of the
+    // same spelling is declined (Адель м.: Аделя, Аделю, Аделем, об Аделе).
+    assertHasOneItem(rne.decline({ text: 'Адель', gender: Gender.FEMININE, name: true }, Case.GENITIVE), 'Адель');
+    assertHasOneItem(rne.decline({ text: 'Адель', gender: Gender.MASCULINE, name: true }, Case.GENITIVE), 'Аделя');
+    assertHasOneItem(rne.decline({ text: 'Адель', gender: Gender.MASCULINE, name: true }, Case.INSTRUMENTAL), 'Аделем');
+
+    // Surnames of the -ов type keep the -ов- endings.
+    assertHasOneItem(rne.decline({ text: 'Салтыкова', gender: Gender.FEMININE, surname: true }, Case.GENITIVE), 'Салтыковой');
+    assertHasOneItem(rne.decline({ text: 'Абалихина', gender: Gender.FEMININE, surname: true }, Case.ACCUSATIVE), 'Абалихину');
+    // Other -а surname forms are declined regularly (both genders).
+    assertHasOneItem(rne.decline({ text: 'Щерба', gender: Gender.MASCULINE, surname: true }, Case.GENITIVE), 'Щербы');
+    assert.ok(rne.decline({ text: 'Щерба', gender: Gender.FEMININE, surname: true }, Case.INSTRUMENTAL).includes('Щербой'));
+
+    // Surnames in -ч keep the -ом/-ем as before.
+    assertHasOneItem(rne.decline({ text: 'Ткач', gender: Gender.MASCULINE, surname: true }, Case.INSTRUMENTAL), 'Ткачом');
+
+    // Short patronymic and name forms in -ич (but not -вич) take the hard -ом.
+    // The patronymic flag is separate from animate: plain animate nouns
+    // (Алексеич → Алексеичем) and surnames (Ткач → Ткачом) keep their endings.
+    assertHasOneItem(rne.decline({ text: 'Фомич', gender: Gender.MASCULINE, patronymic: true }, Case.INSTRUMENTAL), 'Фомичом');
+    assertHasOneItem(rne.decline({ text: 'Лукич', gender: Gender.MASCULINE, patronymic: true }, Case.INSTRUMENTAL), 'Лукичом');
+    assertHasOneItem(rne.decline({ text: 'Иванович', gender: Gender.MASCULINE, patronymic: true }, Case.INSTRUMENTAL), 'Ивановичем');
+    assertHasOneItem(rne.decline({ text: 'Алексеич', gender: Gender.MASCULINE, animate: true }, Case.INSTRUMENTAL), 'Алексеичем');
+
+    // -чик names are not affected.
+    assertHasOneItem(rne.decline({ text: 'Сидорчик', gender: Gender.MASCULINE, name: true }, Case.INSTRUMENTAL), 'Сидорчиком');
+
+    // Feminine names in -ль are indeclinable, except the few that are
+    // declined in both the OpenCorpora and petrovich-eval data.
+    assertHasOneItem(rne.decline({ text: 'Рахиль', gender: Gender.FEMININE, name: true }, Case.GENITIVE), 'Рахили');
+
+    // Names in vowel + -а are indeclinable; names in -ая take the -и/-е endings.
+    assertHasOneItem(rne.decline({ text: 'Леа', gender: Gender.FEMININE, name: true }, Case.GENITIVE), 'Леа');
+    assertHasOneItem(rne.decline({ text: 'Даная', gender: Gender.FEMININE, name: true }, Case.DATIVE), 'Данае');
+    assertHasOneItem(rne.decline({ text: 'Даная', gender: Gender.FEMININE, name: true }, Case.INSTRUMENTAL), 'Данаей');
+
+    // Foreign names in -ия: Альфии/Альфи**е**/Альфи**ёй**.
+    assertHasOneItem(rne.decline({ text: 'Альфия', gender: Gender.FEMININE, name: true }, Case.DATIVE), 'Альфие');
+
+    // «Павел» is declined like «Лев».
+    assertHasOneItem(rne.decline({ text: 'Павел', gender: Gender.MASCULINE, name: true }, Case.GENITIVE), 'Павла');
+    assertHasOneItem(rne.decline({ text: 'Павел', gender: Gender.MASCULINE, name: true }, Case.INSTRUMENTAL), 'Павлом');
+
+    // Male surnames in -ок/-ек (not -енок/-инок) keep the -к of the stem:
+    // «Гашек» → «Гашека/Гашеку/Гашеком/о Гашеке».
+    assertHasOneItem(rne.decline({ text: 'Гашек', gender: Gender.MASCULINE, surname: true }, Case.GENITIVE), 'Гашека');
+    assertHasOneItem(rne.decline({ text: 'Гашек', gender: Gender.MASCULINE, surname: true }, Case.INSTRUMENTAL), 'Гашеком');
+
+    // Hyphenated surnames inflect on both components.
+    assertHasOneItem(rne.decline({ text: 'Римский-Корсаков', gender: Gender.MASCULINE, surname: true }, Case.GENITIVE), 'Римского-Корсакова');
+    assertHasOneItem(rne.decline({ text: 'Римская-Корсакова', gender: Gender.FEMININE, surname: true }, Case.GENITIVE), 'Римской-Корсаковой');
+    // ... unless the leading fragment is a fixed part.
+    assertHasOneItem(rne.decline({ text: 'Бонч-Бруевич', gender: Gender.MASCULINE, surname: true }, Case.GENITIVE), 'Бонч-Бруевича');
+    assertHasOneItem(rne.decline({ text: 'Сухово-Кобылин', gender: Gender.MASCULINE, surname: true }, Case.INSTRUMENTAL), 'Сухово-Кобылиным');
+    assertHasOneItem(rne.decline({ text: 'Франц-Иосиф', gender: Gender.MASCULINE, surname: true }, Case.INSTRUMENTAL), 'Францем-Иосифом');
+    // Feminine forms of -а/-я components decline regularly.
+    assertHasOneItem(rne.decline({ text: 'Баба-Яга', gender: Gender.FEMININE, surname: true }, Case.GENITIVE), 'Бабы-Яги');
+});
+
+
 test("API: numeric case indices", () => {
     const rne = new Engine();
 

@@ -102,6 +102,17 @@ export function decline1(engine, lemma, caseIndex) {
         }
     };
 
+    // Male surnames in -ок/-ек (but not -енок/-инок):
+    // «Гашек» → «Гашека/Гашеку/Гашеком/о Гашеке».
+    const surnameOkEk = lemma.isASurname() && getIntGender(lemma) === MASC &&
+        (lcWord.endsWith('ок') || lcWord.endsWith('ек')) &&
+        !lcWord.endsWith('енок') && !lcWord.endsWith('ёнок') &&
+        !lcWord.endsWith('инок');
+
+    // «Павел» is declined like «Лев»: Павла, Павлу, Павлом, о Павле.
+    const pavelName = lemma.isAName() && lcWord === 'павел';
+    const pavelStem = init(init(word)) + last(word);
+
     const schWord = () => hasChar('чщ', last(lcStem));
 
     const hasUForm = () => !lemma.isAnimate() && uFormBloom.hasInteger(lemma._hash) && uForm.has(lcWord);
@@ -129,6 +140,9 @@ export function decline1(engine, lemma, caseIndex) {
             return word;
 
         case GEN:
+            if (pavelName) {
+                return pavelStem + 'а';
+            }
             switch (lcLastChar) {
                 case 'и':
                 case 'ы':
@@ -164,6 +178,9 @@ export function decline1(engine, lemma, caseIndex) {
                 }
 
                 case 'к': {
+                    if (surnameOkEk) {
+                        return word + 'а';
+                    }
                     if (okWord(lcWord)) {
                         let r = [init(head) + 'ка'];
                         // The diminutive -о- drops in the -у variant too:
@@ -190,6 +207,9 @@ export function decline1(engine, lemma, caseIndex) {
             return addUForm(r);
 
         case DAT:
+            if (pavelName) {
+                return pavelStem + 'у';
+            }
             switch (lcLastChar) {
                 case 'и':
                 case 'ы':
@@ -221,6 +241,9 @@ export function decline1(engine, lemma, caseIndex) {
                     return tsStem(word, lemma) + 'цу';
 
                 case 'к':
+                    if (surnameOkEk) {
+                        return word + 'у';
+                    }
                     if (okWord(lcWord)) {
                         return init(head) + 'ку';
                     }
@@ -232,6 +255,12 @@ export function decline1(engine, lemma, caseIndex) {
             return eStem(stressedEnding, stem, s => s + 'у');
 
         case ACC:
+            if (surnameOkEk) {
+                return word + 'а';
+            }
+            if (pavelName) {
+                return pavelStem + 'а';
+            }
             if ((getIntGender(lemma) === NEU) ||
                     (hasChar('иы', lcLastChar) && half)) {
                 return word;
@@ -243,6 +272,9 @@ export function decline1(engine, lemma, caseIndex) {
             return word;
 
         case INS:
+            if (pavelName) {
+                return pavelStem + 'ом';
+            }
             switch (lcLastChar) {
                 case 'и':
                 case 'ы':
@@ -285,6 +317,9 @@ export function decline1(engine, lemma, caseIndex) {
                         b ? (tsStem(w, lemma) + 'цом') : (tsStem(w, lemma) + 'цем'));
 
                 case 'к':
+                    if (surnameOkEk) {
+                        return word + 'ом';
+                    }
                     if (okWord(lcWord)) {
                         return init(head) + 'ком';
                     }
@@ -298,6 +333,13 @@ export function decline1(engine, lemma, caseIndex) {
             }
 
             if (soft() || hasChar('жшчщ', last(lcStem))) {
+                // First name / patronymic forms in -ич (but not -вич):
+                // «Фомичом», «Лукичом», «Аличом» — but «Ивановичем».
+                // Plain animate nouns are not affected (Алексеич: Алексеичем).
+                if ((lemma.isAName() || lemma.isAPatronymic())
+                    && lcWord.endsWith('ч') && !lcWord.endsWith('вич')) {
+                    return stem + 'ом';
+                }
                 return eStem(stressedEnding, stem, (s, b) =>
                     b ? (s + 'ом') : (s + 'ем'));
             } else if (lemma.isASurname() || (lcStem.indexOf('ё') === -1)) {
@@ -318,6 +360,9 @@ export function decline1(engine, lemma, caseIndex) {
             // Fall through
 
         case PREP:
+            if (pavelName) {
+                return pavelStem + 'е';
+            }
             switch (lcLastChar) {
                 case 'и':
                     if ('полпути' === lcWord) {
@@ -361,6 +406,9 @@ export function decline1(engine, lemma, caseIndex) {
                     return tsStem(word, lemma) + 'це';
 
                 case 'к':
+                    if (surnameOkEk) {
+                        return word + 'е';
+                    }
                     if (okWord(lcWord)) {
                         return init(head) + 'ке';
                     }
