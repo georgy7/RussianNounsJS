@@ -33,6 +33,13 @@
  *   node js/runPetrovichTests.js --namepart surnames
  *   node js/runPetrovichTests.js --namepart firstnames --subset misc
  *   node js/runPetrovichTests.js --errors petrovich_errors.tsv
+ *   node js/runPetrovichTests.js --warnings petrovich_warnings.tsv
+ *
+ * In addition to the errors file, a warnings file (petrovich_warnings.tsv
+ * by default) lists the rows where our `decline` returned more than one
+ * form: they are counted optimistically (correct when the expected form
+ * is among the returned ones), so the file shows where the comparison
+ * may be flattering to us.
  */
 
 const path = require('path');
@@ -52,6 +59,7 @@ const NAMEPARTS = ['firstnames', 'surnames', 'midnames'];
 const namepartArg = opt('--namepart', null);
 const subset = opt('--subset', null);
 const errorsPath = path.resolve(opt('--errors', 'petrovich_errors.tsv'));
+const warningsPath = path.resolve(opt('--warnings', 'petrovich_warnings.tsv'));
 const evalDir = path.join(__dirname, '..', 'petrovich-eval');
 
 // The six Petrovich cases (the library's locative is not part of the
@@ -74,6 +82,7 @@ const FLAGS = {
 
 const rne = new RussianNouns.Engine();
 const errors = [];
+const warnings = [];
 const perPart = {};
 let aggregate = null;
 
@@ -145,15 +154,23 @@ function evaluateNamepart(namepart) {
         const check = (caseIndex, gcase) => {
             const forms = rne.decline(Object.assign({ text: lemma, gender: genderConst }, flags), caseIndex);
             if (forms.length > 1) { multiForm++; }
-            const ok = forms.some(f => f !== undefined && f.toUpperCase() === word.toUpperCase());
+            const normalized = forms.map(f => f === undefined ? '?' : f.toUpperCase());
+            const ok = normalized.some(f => f === word.toUpperCase());
             accumulate(map, gender, gcase, ok);
+            if (forms.length > 1) {
+                warnings.push({
+                    lemma,
+                    expected: word.toUpperCase(),
+                    actual: normalized.join('; '),
+                    params: gender + ',' + gcase
+                });
+            }
             if (!ok) {
                 errors.push({
                     lemma,
                     expected: word.toUpperCase(),
                     actual: forms.map(f => f === undefined ? '?' : f.toUpperCase()).join('; '),
-                    params: gender + ',' + gcase,
-                    part: namepart
+                    params: gender + ',' + gcase
                 });
             }
         };
@@ -209,22 +226,29 @@ for (const p of parts) {
 
 // Deterministic order for the errors file, as the references do it:
 // by the reversed lemma (similar suffixes cluster) then by params.
-errors.sort((a, b) => {
+const writeTsv = (file, rows) => {
+    const lines = ['lemma\texpected\tactual\tparams'];
+    for (const e of rows) {
+        lines.push(`${e.lemma}\t${e.expected}\t${e.actual}\t${e.params}`);
+    }
+    fs.writeFileSync(file, lines.join('\n') + '\n', 'utf8');
+};
+
+// Deterministic order (as in the errors file above), same for both files.
+const sortRows = rows => rows.sort((a, b) => {
     const ra = a.lemma.split('').reverse().join('');
     const rb = b.lemma.split('').reverse().join('');
     if (ra !== rb) { return ra < rb ? -1 : 1; }
-    return a.params === b.params ? a.part.localeCompare(b.part)
-        : (a.params < b.params ? -1 : 1);
+    return a.params < b.params ? -1 : (a.params > b.params ? 1 : 0);
 });
 
-{
-    const lines = ['lemma\texpected\tactual\tparams'];
-    for (const e of errors) {
-        lines.push(`${e.lemma}\t${e.expected}\t${e.actual}\t${e.params}`);
-    }
-    fs.writeFileSync(errorsPath, lines.join('\n') + '\n', 'utf8');
-    console.log(`Errors written to "${errorsPath}" (${errors.length} rows).`);
-}
+sortRows(errors);
+writeTsv(errorsPath, errors);
+console.log(`Errors written to "${errorsPath}" (${errors.length} rows).`);
+
+sortRows(warnings);
+writeTsv(warningsPath, warnings);
+console.log(`Warnings (rows with more than one returned form) written to "${warningsPath}" (${warnings.length} rows).`);
 
 if (aggregate) {
     console.log('');
