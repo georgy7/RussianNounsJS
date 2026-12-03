@@ -42,8 +42,8 @@ export class Lemma {
             this._flags |= (1 << 4) * (o.animate&1);
             this._flags |= (1 << 5) * (o.surname&1);
             this._flags |= (1 << 6) * (o.name&1);
-            this._flags |= (1 << 7) * (o.transport&1);
-            this._flags |= (1 << 8) * (o.patronymic&1);
+            this._flags |= (1 << 7) * (o.patronymic&1);
+            this._flags |= (1 << 8) * (o.transport&1);
 
             this._flags |= leftShift(16) * (
                 2 + calculateDeclension(this._lc, o.pluraleTantum, getIntGender(this), o.indeclinable,
@@ -149,11 +149,11 @@ export class Lemma {
     }
 
     isATransport() {
-        return ((1 << 7) & this._flags) !== 0;
+        return ((1 << 8) & this._flags) !== 0;
     }
 
     isAPatronymic() {
-        return ((1 << 8) & this._flags) !== 0;
+        return ((1 << 7) & this._flags) !== 0;
     }
 
     /**
@@ -220,7 +220,7 @@ function validateCreateLemma(o) {
     for (let fieldName of [
         'pluraleTantum',
         'indeclinable', 'animate',
-        'surname', 'name', 'transport'
+        'surname', 'name', 'patronymic', 'transport'
     ]) {
         const check = x => (null != x) && (typeof x != 'boolean');
         if (check(o[fieldName])) {

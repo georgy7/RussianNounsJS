@@ -357,3 +357,114 @@ test(`fuzz: edge cases — short words, double letters, edge Cyrillic chars`, ()
         }
     }
 });
+
+
+// ---------------------------------------------------------------------------
+// Name / surname / patronymic fuzzing
+// ---------------------------------------------------------------------------
+
+// Any mix of Cyrillic, Latin, ё/Ё, hyphens and underscores: the library
+// must never throw on random input (unknown letters simply do not match
+// any letter mask).
+const nameChars = cyrillicLower + cyrillicUpper + 'ёЁ' +
+    'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ' +
+    // special characters: the library must not throw on any of them
+    '-_.$#~%*()&!@+=?/\\|;:\'"`<>,[]^{}';
+
+function randomNameString(maxLen) {
+    const len = 1 + randInt(maxLen);
+    let s = '';
+    for (let i = 0; i < len; i++) {
+        s += pick(nameChars);
+    }
+    return s;
+}
+
+test(`fuzz: surname + name + patronymic flags, mixed alphabets — ${NUM_ITERATIONS / 2 | 0} iterations`, () => {
+    const rne = new Engine();
+    const N = NUM_ITERATIONS / 2 | 0;
+
+    for (let i = 0; i < N; i++) {
+        const gender = pick([Gender.MASCULINE, Gender.FEMININE, Gender.NEUTER, Gender.COMMON]);
+        const word = randomNameString(14);
+        const lemma = createLemmaOrNull({
+            text: word,
+            gender,
+            surname: Math.random() < 0.4,
+            name: Math.random() < 0.4,
+            patronymic: Math.random() < 0.4,
+        });
+        if (!lemma) continue;
+
+        const case_ = pick(CASES);
+        try {
+            const raw = rne.decline(lemma, case_);
+            assert.ok(Array.isArray(raw), `decline("${word}", ${case_}): expected an array`);
+            for (const form of raw) {
+                assert.ok(form === undefined || typeof form === 'string',
+                    `decline("${word}", ${case_}): bad form ${String(form)}`);
+            }
+        } catch (err) {
+            assert.fail(`decline("${word}", ${case_}) with name flags threw: ${err.message}`);
+        }
+    }
+});
+
+// The endings must not depend on the input casing: declining the same
+// word in lowercase and in an arbitrary mixed casing (compared
+// case-insensitively) must give the same forms.
+const nameSuffixes = [
+    'ов', 'ева', 'ёва', 'на', 'ина',        // -ов- type surnames
+    'о', 'е', 'и', 'у', 'ы', 'ю',           // indeclinable vowel endings
+    'а', 'я',                                // regular -а/-я
+    'ль', 'ель', 'уль',                      // -ль names
+    'ич', 'вич', 'мич', 'кич',               // -ич patronymic/name forms
+    'ок', 'ек', 'енок', 'ёнок',              // -ок/-ек surnames
+    'ия', 'ая', 'оя',                        // -ия/-ая names
+    'ский', 'ская', 'ин', 'ын',              // adjectival surname endings
+    'ц', 'ч', 'ш', 'щ', 'з', 'с', 'р'        // hard/soft consonant endings
+];
+
+function randomNameWithSuffix() {
+    let prefix = '';
+    const plen = 1 + randInt(4);
+    for (let i = 0; i < plen; i++) {
+        prefix += pick(cyrillicLower);
+    }
+    const suffix = pick(nameSuffixes);
+    let word = prefix + suffix;
+    if (Math.random() < 0.25) {
+        // a hyphenated surname: the second component carries the suffix
+        word = randomNameString(1 + randInt(4)) + '-' + word;
+    }
+    // random case per character
+    let mixed = '';
+    for (let i = 0; i < word.length; i++) {
+        mixed += (Math.random() < 0.5) ? word[i].toUpperCase() : word[i];
+    }
+    return { word, mixed };
+}
+
+test(`fuzz: case-insensitive endings — ${NUM_ITERATIONS / 2 | 0} iterations`, () => {
+    const rne = new Engine();
+    const N = NUM_ITERATIONS / 2 | 0;
+
+    for (let i = 0; i < N; i++) {
+        const gender = pick([Gender.MASCULINE, Gender.FEMININE]);
+        const { word, mixed } = randomNameWithSuffix();
+        const flags = {
+            gender,
+            surname: Math.random() < 0.4,
+            name: Math.random() < 0.4,
+            patronymic: Math.random() < 0.4,
+        };
+        for (const c of CASES) {
+            const a = rne.decline(Object.assign({ text: mixed }, flags), c)
+                .map(x => (x === undefined ? undefined : x.toLowerCase()));
+            const b = rne.decline(Object.assign({ text: word }, flags), c)
+                .map(x => (x === undefined ? undefined : x.toLowerCase()));
+            assert.deepStrictEqual(a, b,
+                `case mismatch for "${mixed}" vs "${word}", case ${c}`);
+        }
+    }
+});
