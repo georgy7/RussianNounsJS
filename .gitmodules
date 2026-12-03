@@ -1,0 +1,3 @@
+[submodule "petrovich-eval"]
+	path = petrovich-eval
+	url = https://github.com/petrovich/petrovich-eval.git
