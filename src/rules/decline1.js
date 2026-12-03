@@ -1,5 +1,5 @@
 import { FEM, MASC, NEU, COM } from "../Gender.js";
-import { getNounStem, okWord, ogoEndings, ogoEndings2, ogoEndings3, egoEndings, tsStem, eStem } from "./common.js";
+import { getNounStem, isMobileOWord, ogoEndings, ogoEndings2, ogoEndings3, egoEndings, cStem, yoAwareStem } from "./common.js";
 import { decline0 } from "./decline0.js";
 import { decline2 } from "./decline2.js";
 import { decline3 } from "./decline3.js";
@@ -130,7 +130,7 @@ export function decline1(engine, lemma, caseIndex) {
                 r.push(init(word) + upperLike('ю', last(word)));
             }
         } else {
-            r = r.concat(eStem(stressedEnding, stem, s => s + upperLike('у', last(s))));
+            r = r.concat(yoAwareStem(stressedEnding, stem, s => s + upperLike('у', last(s))));
         }
         return r;
     }
@@ -172,8 +172,8 @@ export function decline1(engine, lemma, caseIndex) {
                     break;
 
                 case 'ц': {
-                    let r = [tsStem(word, lemma) + 'ца'];
-                    if (hasUForm()) r.push(tsStem(word, lemma) + 'цу');
+                    let r = [cStem(word, lemma) + 'ца'];
+                    if (hasUForm()) r.push(cStem(word, lemma) + 'цу');
                     return r;
                 }
 
@@ -181,7 +181,7 @@ export function decline1(engine, lemma, caseIndex) {
                     if (surnameOkEk) {
                         return word + 'а';
                     }
-                    if (okWord(lcWord)) {
+                    if (isMobileOWord(lcWord)) {
                         let r = [init(head) + 'ка'];
                         // The diminutive -о- drops in the -у variant too:
                         // "дымка" / "дымку", not "дымоку".
@@ -202,7 +202,7 @@ export function decline1(engine, lemma, caseIndex) {
             if (lemma.isASurname() || (lcStem.indexOf('ё') === -1)) {
                 r = [stem + 'а'];
             } else {
-                r = eStem(stressedEnding, stem, s => s + 'а');
+                r = yoAwareStem(stressedEnding, stem, s => s + 'а');
             }
             return addUForm(r);
 
@@ -238,13 +238,13 @@ export function decline1(engine, lemma, caseIndex) {
                     break;
 
                 case 'ц':
-                    return tsStem(word, lemma) + 'цу';
+                    return cStem(word, lemma) + 'цу';
 
                 case 'к':
                     if (surnameOkEk) {
                         return word + 'у';
                     }
-                    if (okWord(lcWord)) {
+                    if (isMobileOWord(lcWord)) {
                         return init(head) + 'ку';
                     }
             }
@@ -252,7 +252,7 @@ export function decline1(engine, lemma, caseIndex) {
             if (lemma.isASurname() || (lcStem.indexOf('ё') === -1)) {
                 return stem + 'у';
             }
-            return eStem(stressedEnding, stem, s => s + 'у');
+            return yoAwareStem(stressedEnding, stem, s => s + 'у');
 
         case ACC:
             if (surnameOkEk) {
@@ -313,14 +313,14 @@ export function decline1(engine, lemma, caseIndex) {
                     break;
 
                 case 'ц':
-                    return eStem(stressedEnding, word, (w, b) =>
-                        b ? (tsStem(w, lemma) + 'цом') : (tsStem(w, lemma) + 'цем'));
+                    return yoAwareStem(stressedEnding, word, (w, b) =>
+                        b ? (cStem(w, lemma) + 'цом') : (cStem(w, lemma) + 'цем'));
 
                 case 'к':
                     if (surnameOkEk) {
                         return word + 'ом';
                     }
-                    if (okWord(lcWord)) {
+                    if (isMobileOWord(lcWord)) {
                         return init(head) + 'ком';
                     }
                     break;
@@ -340,12 +340,12 @@ export function decline1(engine, lemma, caseIndex) {
                     && lcWord.endsWith('ч') && !lcWord.endsWith('вич')) {
                     return stem + 'ом';
                 }
-                return eStem(stressedEnding, stem, (s, b) =>
+                return yoAwareStem(stressedEnding, stem, (s, b) =>
                     b ? (s + 'ом') : (s + 'ем'));
             } else if (lemma.isASurname() || (lcStem.indexOf('ё') === -1)) {
                 return stem + 'ом';
             }
-            return eStem(stressedEnding, stem, s => s + 'ом');
+            return yoAwareStem(stressedEnding, stem, s => s + 'ом');
 
         case LOC:
             if ('полпути' === lcWord) {
@@ -403,13 +403,13 @@ export function decline1(engine, lemma, caseIndex) {
                     break;
 
                 case 'ц':
-                    return tsStem(word, lemma) + 'це';
+                    return cStem(word, lemma) + 'це';
 
                 case 'к':
                     if (surnameOkEk) {
                         return word + 'е';
                     }
-                    if (okWord(lcWord)) {
+                    if (isMobileOWord(lcWord)) {
                         return init(head) + 'ке';
                     }
             }
@@ -417,7 +417,7 @@ export function decline1(engine, lemma, caseIndex) {
             if (lemma.isASurname() || (lcStem.indexOf('ё') === -1)) {
                 return stem + 'е';
             }
-            return eStem(stressedEnding, stem, s => s + 'е');
+            return yoAwareStem(stressedEnding, stem, s => s + 'е');
     }
 }
 
@@ -471,7 +471,7 @@ export function toLocativeSingular1(engine, lemma, declensionType) {
             return unYo(head) + 'ю';
         } else if (soft) {
             return unYo(stem) + 'ю';
-        } else if (okWord(lcWord)) {
+        } else if (isMobileOWord(lcWord)) {
             return unYo(init(head)) + 'ку';
         } else {
             return unYo(stem) + 'у';

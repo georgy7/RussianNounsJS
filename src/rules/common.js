@@ -7,6 +7,13 @@ import { bincludes, lcBit, vowels, consonantsExceptJ } from "../utils/alphabet.j
 import { upperLike } from "../utils/letterCase.js";
 import { init, last, takeLast, dropLast, charFromEnd, endsWithAny, unYo } from "../utils/strings.js";
 
+// Suffixes of lemmas in -ий/-ей (last letter й/е) that take the HARD
+// -ом- endings (-ому, -ого, -ом): -ский (русский → русскому),
+// adjectival -ое (хрустальное → хрустальному), -ой (живой → живому)...
+// ogoEndings — the general list, used for dative / accusative /
+// instrumental. ogoEndings2 — the instrumental split between -ым and
+// -им (surnames in -ий and -ое/-ский go to -ым). ogoEndings3 — the
+// -ой type lemmas (живой, золотой...) that take the hard -ым.
 export const ogoEndings = createReversedTrie([
     'ое',
     'нький', 'ский', 'ской',
@@ -20,17 +27,17 @@ export const ogoEndings3 = createReversedTrie([
 
 export const egoEndings = createReversedTrie(['шний', 'жний', 'щий', 'ший', 'жий', 'чий']);
 
-export const egoSoftM = [
+export const egoSoftMasc = [
     'божий', 'ажий', 'яжий', 'ужий', 'южий',
     'бульдожий', 'кабарожий', 'медвежий', 'носорожий', 'миножий'
 ];
 
-export const egoSoftMTree = createReversedTrie(egoSoftM);
+export const egoSoftMascTree = createReversedTrie(egoSoftMasc);
 
-export const egoSoftPlural = createReversedTrie(egoSoftM.map(x => dropLast(x, 2) + 'ьи'));
+export const egoSoftPlural = createReversedTrie(egoSoftMasc.map(x => dropLast(x, 2) + 'ьи'));
 
 // Stemmer data
-const mobileVowelA = new Set(['бубен', 'бугор',
+const mobileVowelWords = new Set(['бубен', 'бугор',
     'ветер', 'вошь', 'вымысел', 'горшок',
     'деготь', 'дёготь',
     'дятел', 'домысел', 'замысел',
@@ -43,10 +50,10 @@ const mobileVowelA = new Set(['бубен', 'бугор',
     'ковер', 'овес', 'костер'
 ].map(calculateHash));
 
-const mobileVowelABloom = new BloomFilter();
-mobileVowelA.forEach(hash => mobileVowelABloom.addInteger(hash));
+const mobileVowelWordsBloom = new BloomFilter();
+mobileVowelWords.forEach(hash => mobileVowelWordsBloom.addInteger(hash));
 
-const mobileVowelB = createReversedTrie([
+const mobileVowelSuffixes = createReversedTrie([
     'овёс', 'ковёр', 'костёр',
     'шатер', 'шатёр', 'козел', 'козёл', 'котел', 'котёл',
     'орел', 'орёл', 'осел', 'осёл',
@@ -59,7 +66,7 @@ export function getNounStem0(word, lcWord) {
     if (bincludes(vowels | 512, lcLastChar)) { // vowels + й
         if (bincludes(vowels, charFromEnd(lcWord, 2))) {
             const head = dropLast(word, 2);
-            if (endsWithSuffix(lcWord, egoSoftMTree)) {
+            if (endsWithSuffix(lcWord, egoSoftMascTree)) {
                 return head + upperLike('ь', head);
             }
             return head;
@@ -72,19 +79,19 @@ export function getNounStem0(word, lcWord) {
 }
 
 export function getStemDefault(word, lcWord, lcLastChar) {
-    const lcLastInit = charFromEnd(lcWord, 2);
+    const lcSecondLastChar = charFromEnd(lcWord, 2);
 
-    if (('ь' === lcLastInit) ||
-            ('о' === lcLastChar && bincludes(0b1001100011100000000100, lcLastInit))) { // влмнстх
+    if (('ь' === lcSecondLastChar) ||
+            ('о' === lcLastChar && bincludes(0b1001100011100000000100, lcSecondLastChar))) { // влмнстх
         return init(word);
     }
 
     return getNounStem0(word, lcWord);
 }
 
-export function getStemK(word, lcWord, stressedEnging) {
+export function getStemK(word, lcWord, stressedEnding) {
     if ((word.length >= 4) && 
-        (endsWithAny(lcWord, ['рёк', 'нёк', 'лёк']) && stressedEnging !== false)
+        (endsWithAny(lcWord, ['рёк', 'нёк', 'лёк']) && stressedEnding !== false)
     ) {
         return dropLast(word, 2) + 'ьк';
     } else if (lcWord.endsWith('ёк') && bincludes(vowels, charFromEnd(lcWord, 3))) {
@@ -92,6 +99,9 @@ export function getStemK(word, lcWord, stressedEnging) {
     }
 }
 
+// Masculine nouns in -ень of the Zaliznyak type 2а or 2б
+// (e.g. «ясень» — 2а, «ячмень» — 2б): their stem is simply init(word),
+// i.e. they are excluded from the -ень → -н shortening rule below.
 const en2a2b = [
     'ясень', 'бюллетень', 'олень', 'тюлень',
     'гордень', 'пельмень',
@@ -99,7 +109,7 @@ const en2a2b = [
 ];
 
 export function getStemSoftSign(lemma, word, lcWord) {
-    if (mobileVowelA.has(lemma._hash) || endsWithSuffix(lcWord, mobileVowelB)) {
+    if (mobileVowelWords.has(lemma._hash) || endsWithSuffix(lcWord, mobileVowelSuffixes)) {
         return dropLast(word, 3) + charFromEnd(word, 2);
     } else if (lcWord.endsWith('ень') &&
             (getIntGender(lemma) === MASC) &&
@@ -115,19 +125,19 @@ export function hasMobileVowel(lemma, lcWord, lcLastBit) {
     // Case 2: бв клмн рст х
     return (
             ((0b0000110000110000000000 & lcLastBit) !== 0) &&
-            endsWithSuffix(lcWord, mobileVowelB) &&
+            endsWithSuffix(lcWord, mobileVowelSuffixes) &&
             !(['новосел', 'новосёл'].includes(lcWord))
         ) ||
         (
             ((0b1001110011110000000110 & lcLastBit) !== 0) &&
             (
-                (mobileVowelABloom.hasInteger(lemma._hash) && mobileVowelA.has(lemma._hash)) ||
+                (mobileVowelWordsBloom.hasInteger(lemma._hash) && mobileVowelWords.has(lemma._hash)) ||
                 (lemma.isAnimate() && lcWord.endsWith('посол'))
             )
         );
 }
 
-export function getNounStem(lemma, lcWord, stressedEnging) {
+export function getNounStem(lemma, lcWord, stressedEnding) {
     const word = lemma.text();
     const lcLastChar = last(lcWord);
     const lcLastBit = lcBit(lcLastChar);
@@ -138,7 +148,7 @@ export function getNounStem(lemma, lcWord, stressedEnging) {
         if ((vowels | 512) & lcLastBit) {   // vowels + й
             result = getStemDefault(word, lcWord, lcLastChar);
         } else if ('к' === lcLastChar) {
-            result = getStemK(word, lcWord, stressedEnging);
+            result = getStemK(word, lcWord, stressedEnding);
         } else if ('ь' === lcLastChar) {
             result = getStemSoftSign(lemma, word, lcWord);
         } else if (['лёд', 'лед', 'лён'].includes(lcWord) ||
@@ -158,14 +168,21 @@ export function getNounStem(lemma, lcWord, stressedEnging) {
     return result;
 }
 
-export function tsStem(word, lemma) {
+/**
+ * The stem of a lemma in -ц for the -ца/-цу/-цом/-цем/-це endings.
+ *
+ * @param {string} word The word in its original case
+ * @param {object} lemma The lemma
+ * @returns {string} Stem (in the original case, possibly trimmed)
+ */
+export function cStem(word, lemma) {
     const head = init(word);
     const lcHead = init(lemma.lower());
     if ('а' === last(lcHead)) {
         return head;
     } else if (endsWithAny(lcHead, ['зне', 'жне', 'гре', 'спе', 'мудре'])
         || takeLast(init(lcHead), 3).split('')
-            .every(l => bincludes(consonantsExceptJ, l))
+            .every(ch => bincludes(consonantsExceptJ, ch))
         || lemma.isAName()
     ) {
         return head;
@@ -189,22 +206,22 @@ export function tsStem(word, lemma) {
     }
 }
 
-const ok1 = createReversedTrie([
+const mobileOWords = createReversedTrie([
     'лапоток', 'желток', 'нишок', 'ришок', 'ишек'
 ]);
-const ok2 = [
+const stableOEndings = [
     'поток', 'приток', 'переток', 'проток', 'биоток', 'электроток',
     'восток', 'водосток', 'водоток', 'воток',
     'знаток'
 ];
 // Suffixes with stable О — compounds match automatically via reversed trie
-const okExceptionsTrie = createReversedTrie([
+const stableOTrieSuffixes = createReversedTrie([
     'пророк',
     'обморок',
     'волок',
 ]);
 // Short words requiring exact match (too broad for trie or single occurrences)
-const okExceptionsExact = new Set([
+const stableOExactWords = new Set([
     'инок', 'исток', 'порок', 'сток', 'урок',
     'заток', 'зарок', 'морок', 'сулок', 'щелок', 'амок',
     'диплодок', 'монокок',
@@ -214,20 +231,27 @@ const okExceptionsExact = new Set([
     'белосток', 'быстроток', 'ливнесток', 'прямоток', 'фототок'
 ]);
 // Diminutive suffix with mobile О — О drops before -и in plural
-const okDiminutive = ['ушок'];
+const mobileODiminutives = ['ушок'];
 
-export function okWord(lcWord) {
+// Words in -ок/-ек/-ишок with a mobile О (the letter O) in the stem:
+// it drops in some forms («горшок» → «горшка», «молоток» → «молота»),
+// unlike the stable-О words («поток» → «потока»). isMobileOWord()
+// answers "does this word follow the mobile-О rule?":
+//   mobileOWords        — a reversed trie of words that drop the О,
+//   mobileODiminutives  — diminutives where the О drops before -и,
+//   stableO*            — words/suffixes with the STABLE О (they never drop).
+export function isMobileOWord(lcWord) {
     if (endsWithAny(lcWord, ['чек', 'шек']) && lcWord.length >= 6) return true;
-    if (endsWithSuffix(lcWord, ok1)) return true;
+    if (endsWithSuffix(lcWord, mobileOWords)) return true;
     if (!lcWord.endsWith('ок') || lcWord.length < 4) return false;
     // Diminutive suffixes: О drops before -и in plural
-    if (endsWithAny(lcWord, okDiminutive)) return true;
+    if (endsWithAny(lcWord, mobileODiminutives)) return true;
     // Exceptions: words with stable О (О must NOT drop)
-    if (okExceptionsExact.has(lcWord)) return false;
+    if (stableOExactWords.has(lcWord)) return false;
     // Compound exceptions via reversed trie: suffixes with stable О
-    if (endsWithSuffix(lcWord, okExceptionsTrie)) return false;
+    if (endsWithSuffix(lcWord, stableOTrieSuffixes)) return false;
     // Suffixes with stable О: compounds, technical terms, loan words — О stays
-    if (endsWithAny(lcWord, ok2)) return false;
+    if (endsWithAny(lcWord, stableOEndings)) return false;
     // Heuristic: О stays when vowel before the C+ок cluster (e.g. поток, восток)
     if (bincludes(vowels, charFromEnd(lcWord, 3))) return false;
     // О drops for single-consonant stems with vowel at position 4,
@@ -246,7 +270,7 @@ export function okWord(lcWord) {
  * @param {function} transform Post-processing function for the resulting strings (takes a stressed ending flag as the second argument)
  * @return {Array} List of stress-dependent stems — in the same order as the boolean values in the arguments
  */
-export function eStem(stressedEnding, stem, transform) {
+export function yoAwareStem(stressedEnding, stem, transform) {
     const stressList = stressedEnding.length ? stressedEnding : [false];
     return stressList.map(ending => ending ? transform(unYo(stem), ending) : transform(stem, ending));
 }

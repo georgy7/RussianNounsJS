@@ -16,7 +16,7 @@
 
 import { FEM, MASC, NEU, COM } from '../Gender.js';
 import { getIntGender } from '../Lemma.js';
-import { getNounStem, okWord, egoEndings, egoSoftM, tsStem, eStem } from './common.js';
+import { getNounStem, isMobileOWord, egoEndings, egoSoftMasc, cStem, yoAwareStem } from './common.js';
 import { softD1, isAdjectiveLike } from './decline1.js';
 import { specialD3 } from './decline3.js';
 import { createReversedTrie, endsWithSuffix } from '../utils/trie.js';
@@ -128,11 +128,11 @@ function yeruOrI(engine, lemma, word, stem, lcStem, lcWord, stressedEnding, simp
             result.push(softPatronymicForm2() + 'и');
             result.push(simpleFirstPart + 'и');
         } else {
-            result.push(...eStem(stressedEnding, simpleFirstPart, s => s + 'и'));
+            result.push(...yoAwareStem(stressedEnding, simpleFirstPart, s => s + 'и'));
         }
 
     } else if (last(lcWord) === 'ц') {
-        result.push(tsStem(word, lemma) + 'цы');
+        result.push(cStem(word, lemma) + 'цы');
 
     } else {
 
@@ -140,7 +140,7 @@ function yeruOrI(engine, lemma, word, stem, lcStem, lcWord, stressedEnding, simp
             result.push(softPatronymicForm2() + 'ы');
             result.push(simpleFirstPart + 'ы');
         } else {
-            result.push(...eStem(stressedEnding, simpleFirstPart, s => s + 'ы'));
+            result.push(...yoAwareStem(stressedEnding, simpleFirstPart, s => s + 'ы'));
         }
 
     }
@@ -370,15 +370,15 @@ function pluralizeDeclension1(engine, lemma, word, lcWord, stem, lcStem,
             return unique(result);
         }
 
-        // Rule M13: okWord pattern (-ок/-ёк → -ки)
-        if (okWord(lcWord)) {
+        // Rule M13: isMobileOWord pattern (-ок/-ёк → -ки)
+        if (isMobileOWord(lcWord)) {
             result.push(dropLast(word, 2) + 'ки');
             return unique(result);
         }
 
         // Rule M14: egoEndings pattern
         if (endsWithSuffix(lcWord, egoEndings)) {
-            if (endsWithAny(lcWord, egoSoftM)) {
+            if (endsWithAny(lcWord, egoSoftMasc)) {
                 result.push(dropLast(word, 2) + 'ьи');
             } else {
                 result.push(init(word) + 'е');
