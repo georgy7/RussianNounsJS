@@ -12,6 +12,7 @@ all_errors.log
 frequent_errors.log
 all_warnings.log
 frequent_warnings.log
+petrovich_errors.tsv
 RN.js
 *.CP1251.js
 *.8bit.js

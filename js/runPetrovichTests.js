@@ -19,8 +19,6 @@
  *     each one must equal the word;
  *   - comparison is case-insensitive (both sides are upcased, as the
  *     references do);
- *   - firstnames and midnames (patronymics) are inflected with the
- *     `name: true` flag, surnames with `surname: true`;
  *   - our `decline` may return several forms; a row counts as correct
  *     when the expected form is among them.
  *
@@ -70,7 +68,7 @@ const CASES = [
 // namepart -> the Lemma flags our library needs to inflect it.
 const FLAGS = {
     firstnames: { name: true },
-    midnames: { name: true },   // patronymics are declined as personal names
+    midnames: { animate: true },
     surnames: { surname: true }
 };
 
