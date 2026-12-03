@@ -76,7 +76,7 @@ const CASES = [
 // namepart -> the Lemma flags our library needs to inflect it.
 const FLAGS = {
     firstnames: { name: true },
-    midnames: { animate: true },
+    midnames: { animate: true, patronymic: true },
     surnames: { surname: true }
 };
 
