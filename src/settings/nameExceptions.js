@@ -46,7 +46,7 @@ export const foreignIaNames = new Set([
 // Surnames in -ая that follow the name pattern (Шенгела**я**: Шенгелаи/Шенгелае/...)
 // instead of the adjectival -ой one (Римская: Римской).
 export const irregularAyaSurnames = new Set([
-    'шенгела**я**'
+    'шенгелая'
 ]);
 
 export const hyphenPartExceptions = new Set([
