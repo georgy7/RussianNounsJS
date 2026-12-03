@@ -20,6 +20,8 @@ import {
 import { extractDeclensionType, LDT_PREP, LDT_U } from "../LocativeForm.js";
 import { fastClone, getIntGender } from "../Lemma.js";
 
+// The numeric case indices (mirroring the public Case enum;
+// duplicated here to avoid a circular import through index.js).
 const NOM = 0;
 const GEN = 1;
 const DAT = 2;
@@ -34,7 +36,9 @@ const uFormBloom = new BloomFilter();
 uForm.forEach(w => uFormBloom.addInteger(calculateHash(w)));
 
 const iyWordEndings = createReversedTrie(['й', 'ие', 'иё']);
-const eiWord = createReversedTrie(['воробей', 'муравей', 'ручей', 'соловей', 'улей']);
+// The exact list of -ей words whose stem alternates -ей → -ь-:
+// воробей → воробьём, о воробье.
+const eiWords = createReversedTrie(['воробей', 'муравей', 'ручей', 'соловей', 'улей']);
 
 const endingsOfAdjectives = createReversedTrie([
     'мой', 'ной', 'дой', 'шой', 'жой', 'рзой', 'осой', 'хой',
@@ -46,7 +50,7 @@ const endingsOfAdjectives = createReversedTrie([
     'нний',
     'ский', 'йкий', 'цкий', 'зкий', 'ткий', 'лкий', 'мкий', 'хкий',
     'оркий', 'аркий', 'яркий', 'ький', 'ёкий',
-    'бокий', 'оокий', 'cокий', 'токий', 'ликий', 'дикий', 'укий', 'ыкий',
+    'бокий', 'оокий', 'сокий', 'токий', 'ликий', 'дикий', 'укий', 'ыкий',
     'який', 'пкий', 'дкий', 'бкий', 'нкий', 'жкий', 'чкий', 'гкий', 'овкий', 'авкий'
 ]);
 
@@ -56,12 +60,14 @@ export function isAdjectiveLike(lemma, lcWord) {
                     vowelCount(lcWord) >= 2);
 }
 
-const jeEndings = createReversedTrie([
-    'ий', 'ие', 'чье', 'тье', 'дье', 'вье', 'бье',
-    'жалованье',
-    'енье', 'ружье', 'божье', 'верье', 'мужье']);
+// Endings that take the prepositional -и: о верье → о верьи,
+// о мужье → о мужьи. (The -ье words with the invariant -е are handled
+// earlier, via prepositionalEWords/prepositionalESuffixes.)
+const yeEndings = createReversedTrie(['ий', 'ие', 'ье']);
 
-const ojeEngings = createReversedTrie([
+// The -ое/-ой type adjectival endings that take the hard -ым
+// in the instrumental (хрустальное → хрустальным).
+const ojeEndings = createReversedTrie([
     'вое', 'лое', 'мое', 'ное', 'рое', 'тое', 'той', 'ый']);
 
 /**
@@ -76,12 +82,12 @@ export function decline1(engine, lemma, caseIndex) {
 
     const lcLastChar = last(lcWord);
 
-    const stressedEnding = engine.sd.hasStressedEndingSingular(lemma, caseIndex);
+    const stressedEndings = engine.sd.hasStressedEndingSingular(lemma, caseIndex);
 
-    let stem = getNounStem(lemma, lcWord, stressedEnding[0]);
+    let stem = getNounStem(lemma, lcWord, stressedEndings[0]);
     let head = init(word);
 
-    const half = halfSomething(lcWord);
+    const half = isHalfCompound(lcWord);
 
     if (half) {
         stem = 'полу' + stem.substring(3);
@@ -90,12 +96,12 @@ export function decline1(engine, lemma, caseIndex) {
 
     let lcStem = toLowerCaseRu(stem);
 
-    const soft = () => (half && lcWord.endsWith('я')) || softD1(lcWord);
+    const softEnding = (half && lcWord.endsWith('я')) || softD1(lcWord);
 
     const iyWord = endsWithSuffix(lcWord, iyWordEndings);
 
     const eiStem = () => {
-        if (endsWithSuffix(lcWord, eiWord)) {
+        if (endsWithSuffix(lcWord, eiWords)) {
             return init(head) + upperLike('ь', last(head));
         } else {
             return head;
@@ -113,26 +119,27 @@ export function decline1(engine, lemma, caseIndex) {
     const pavelName = lemma.isAName() && lcWord === 'павел';
     const pavelStem = init(init(word)) + last(word);
 
-    const schWord = () => hasChar('чщ', last(lcStem));
+    // The stem ends in ч/щ: the soft -я/-ю endings are impossible.
+    const stemEndsChSh = hasChar('чщ', last(lcStem));
 
     const hasUForm = () => !lemma.isAnimate() && uFormBloom.hasInteger(lemma._hash) && uForm.has(lcWord);
 
-    function addUForm(r) {
-        if (!hasUForm()) return r;
+    function addUForm(wordForms) {
+        if (!hasUForm()) return wordForms;
         if (lcLastChar === 'й') {
-            r.push(init(word) + upperLike('ю', last(word)));
+            wordForms.push(init(word) + upperLike('ю', last(word)));
         } else if (lcLastChar === 'ь') {
             if (lcWord.endsWith('ень') || lcWord.endsWith('оть')) {
                 // Zero grade before -ю: "щёбень" -> "щебню",
                 // "дёготь" -> "дёгтю" (the vowel drops).
-                r.push(word.slice(0, -3) + word.slice(-2, -1) + upperLike('ю', last(word)));
+                wordForms.push(word.slice(0, -3) + word.slice(-2, -1) + upperLike('ю', last(word)));
             } else {
-                r.push(init(word) + upperLike('ю', last(word)));
+                wordForms.push(init(word) + upperLike('ю', last(word)));
             }
         } else {
-            r = r.concat(stemsByStress(stressedEnding, stem, s => s + upperLike('у', last(s))));
+            wordForms = wordForms.concat(stemsByStress(stressedEndings, stem, s => s + upperLike('у', last(s))));
         }
-        return r;
+        return wordForms;
     }
 
     switch (caseIndex) {
@@ -164,17 +171,17 @@ export function decline1(engine, lemma, caseIndex) {
                 case 'я':
                 case 'ь':
                     if (iyWord) {
-                        let r = [eiStem() + 'я'];
-                        return addUForm(r);
-                    } else if (soft() && !schWord()) {
+                        let wordForms = [eiStem() + 'я'];
+                        return addUForm(wordForms);
+                    } else if (softEnding && !stemEndsChSh) {
                         return addUForm([stem + 'я']);
                     }
                     break;
 
                 case 'ц': {
-                    let r = [cStem(word, lemma) + 'ца'];
-                    if (hasUForm()) r.push(cStem(word, lemma) + 'цу');
-                    return r;
+                    let wordForms = [cStem(word, lemma) + 'ца'];
+                    if (hasUForm()) wordForms.push(cStem(word, lemma) + 'цу');
+                    return wordForms;
                 }
 
                 case 'к': {
@@ -182,11 +189,11 @@ export function decline1(engine, lemma, caseIndex) {
                         return word + 'а';
                     }
                     if (isMobileOWord(lcWord)) {
-                        let r = [init(head) + 'ка'];
+                        let wordForms = [init(head) + 'ка'];
                         // The diminutive -о- drops in the -у variant too:
                         // "дымка" / "дымку", not "дымоку".
-                        if (hasUForm()) r.push(init(head) + 'ку');
-                        return r;
+                        if (hasUForm()) wordForms.push(init(head) + 'ку');
+                        return wordForms;
                     }
                     break;
                 }
@@ -198,13 +205,13 @@ export function decline1(engine, lemma, caseIndex) {
                     break;
             }
 
-            let r;
+            let wordForms;
             if (lemma.isASurname() || (lcStem.indexOf('ё') === -1)) {
-                r = [stem + 'а'];
+                wordForms = [stem + 'а'];
             } else {
-                r = stemsByStress(stressedEnding, stem, s => s + 'а');
+                wordForms = stemsByStress(stressedEndings, stem, s => s + 'а');
             }
-            return addUForm(r);
+            return addUForm(wordForms);
 
         case DAT:
             if (pavelName) {
@@ -232,7 +239,7 @@ export function decline1(engine, lemma, caseIndex) {
                 case 'ь':
                     if (iyWord) {
                         return eiStem() + 'ю';
-                    } else if (soft() && !schWord()) {
+                    } else if (softEnding && !stemEndsChSh) {
                         return stem + 'ю';
                     }
                     break;
@@ -252,7 +259,7 @@ export function decline1(engine, lemma, caseIndex) {
             if (lemma.isASurname() || (lcStem.indexOf('ё') === -1)) {
                 return stem + 'у';
             }
-            return stemsByStress(stressedEnding, stem, s => s + 'у');
+            return stemsByStress(stressedEndings, stem, s => s + 'у');
 
         case ACC:
             if (surnameOkEk) {
@@ -289,7 +296,7 @@ export function decline1(engine, lemma, caseIndex) {
                 case 'я':
                 case 'ь':
                     if ((iyWord && lemma.isASurname()) || endsWithSuffix(lcWord, ogoEndings2)) {
-                        if (endsWithSuffix(lcWord, ojeEngings)) {
+                        if (endsWithSuffix(lcWord, ojeEndings)) {
                             return stem + 'ым';
                         } else {
                             return stem + 'им';
@@ -313,7 +320,7 @@ export function decline1(engine, lemma, caseIndex) {
                     break;
 
                 case 'ц':
-                    return stemsByStress(stressedEnding, word, (w, b) =>
+                    return stemsByStress(stressedEndings, word, (w, b) =>
                         b ? (cStem(w, lemma) + 'цом') : (cStem(w, lemma) + 'цем'));
 
                 case 'к':
@@ -332,20 +339,20 @@ export function decline1(engine, lemma, caseIndex) {
                     }
             }
 
-            if (soft() || hasChar('жшчщ', last(lcStem))) {
-                // First name / patronymic forms in -ич (but not -вич):
+            if (softEnding || hasChar('жшчщ', last(lcStem))) {
+                // First name / patronymic wordForms in -ич (but not -вич):
                 // «Фомичом», «Лукичом», «Аличом» — but «Ивановичем».
                 // Plain animate nouns are not affected (Алексеич: Алексеичем).
                 if ((lemma.isAName() || lemma.isAPatronymic())
                     && lcWord.endsWith('ч') && !lcWord.endsWith('вич')) {
                     return stem + 'ом';
                 }
-                return stemsByStress(stressedEnding, stem, (s, b) =>
+                return stemsByStress(stressedEndings, stem, (s, b) =>
                     b ? (s + 'ом') : (s + 'ем'));
             } else if (lemma.isASurname() || (lcStem.indexOf('ё') === -1)) {
                 return stem + 'ом';
             }
-            return stemsByStress(stressedEnding, stem, s => s + 'ом');
+            return stemsByStress(stressedEndings, stem, s => s + 'ом');
 
         case LOC:
             if ('полпути' === lcWord) {
@@ -386,16 +393,15 @@ export function decline1(engine, lemma, caseIndex) {
                     } else if (endsWithSuffix(lcWord, egoEndings) || lcWord.endsWith('ее')) {
                         return stem + 'ем';
                     } else if (endsWithAny(lcWord, ['воробей'])) {
-                        const i = init(head);
-                        return i + upperLike('ье', last(i));
+                        const beforeEi = init(head);
+                        return beforeEi + upperLike('ье', last(beforeEi));
                     } else if (lcWord.endsWith('ье') &&
                             (prepositionalEWords.has(unYo(lcWord)) ||
                              endsWithSuffix(unYo(lcWord), prepositionalESuffixes))) {
                         // Invariable -e prepositional form ((о) бе́ганье, в
                         // здоро́вье): skip to the generic `stem + 'е'` path below.
                         break;
-                    } else if (endsWithSuffix(lcWord, jeEndings) ||
-                            lcWord.endsWith('ье')) {
+                    } else if (endsWithSuffix(lcWord, yeEndings)) {
                         return head + 'и';
                     } else if ((lcLastChar === 'й') || ('иё' === takeLast(lcWord, 2))) {
                         return eiStem() + 'е';
@@ -417,28 +423,30 @@ export function decline1(engine, lemma, caseIndex) {
             if (lemma.isASurname() || (lcStem.indexOf('ё') === -1)) {
                 return stem + 'е';
             }
-            return stemsByStress(stressedEnding, stem, s => s + 'е');
+            return stemsByStress(stressedEndings, stem, s => s + 'е');
     }
 }
 
 function decline1Half(engine, lemma, caseIndex, lcWord) {
-    const h = () => (lcWord !== 'полминуты') ?
+    // The word in the «полу-» spelling (полчаса → получаса);
+// «полминуты» stays as-is.
+    const poluText = () => (lcWord !== 'полминуты') ?
         ('полу' + lemma.text().substring(3)) : lemma.text();
 
     if ('полпути' === lcWord) {
-        let lemmaCopy = fastClone(lemma, init(h()) + 'ь');
+        let lemmaCopy = fastClone(lemma, init(poluText()) + 'ь');
         return decline0(engine, lemmaCopy, caseIndex);
     } else if (lcWord.endsWith('зни') || lcWord.endsWith('сти')) {
-        let lemmaCopy = fastClone(lemma, init(h()) + 'ь');
+        let lemmaCopy = fastClone(lemma, init(poluText()) + 'ь');
         return decline3(engine, lemmaCopy, caseIndex);
     } else {
-        let lemmaCopy = fastClone(lemma, init(h()) +
+        let lemmaCopy = fastClone(lemma, init(poluText()) +
             ((takeLast(lcWord, 2) === 'ни') ? 'я' : 'а'));
         return decline2(engine, lemmaCopy, caseIndex);
     }
 }
 
-function halfSomething(lcWord) {
+function isHalfCompound(lcWord) {
     if (lcWord.startsWith('пол')
         && bincludes(0b10011000000000000000000100000001, last(lcWord))
         && (lcWord[3] !== 'л')
@@ -464,12 +472,12 @@ export function toLocativeSingular1(engine, lemma, declensionType) {
         let stem = getNounStem(lemma, lcWord);
         let head = init(word);
 
-        const half = halfSomething(lcWord);
-        const soft = (half && lcWord.endsWith('я')) || softD1(lcWord);
+        const half = isHalfCompound(lcWord);
+        const softEnding = (half && lcWord.endsWith('я')) || softD1(lcWord);
 
         if (last(lcWord) === 'й') {
             return unYo(head) + 'ю';
-        } else if (soft) {
+        } else if (softEnding) {
             return unYo(stem) + 'ю';
         } else if (isMobileOWord(lcWord)) {
             return unYo(init(head)) + 'ку';

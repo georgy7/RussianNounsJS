@@ -206,7 +206,7 @@ export function cStem(word, lemma) {
     }
 }
 
-const mobileOWords = createReversedTrie([
+const mobileOSuffixes = createReversedTrie([
     'лапоток', 'желток', 'нишок', 'ришок', 'ишек'
 ]);
 const stableOEndings = [
@@ -237,12 +237,13 @@ const mobileODiminutives = ['ушок'];
 // it drops in some forms («горшок» → «горшка», «молоток» → «молота»),
 // unlike the stable-О words («поток» → «потока»). isMobileOWord()
 // answers "does this word follow the mobile-О rule?":
-//   mobileOWords        — a reversed trie of words that drop the О,
+//   mobileOSuffixes     — a reversed trie of -ок/-ек/-ишок suffixes
+//                         whose О drops,
 //   mobileODiminutives  — diminutives where the О drops before -и,
 //   stableO*            — words/suffixes with the STABLE О (they never drop).
 export function isMobileOWord(lcWord) {
     if (endsWithAny(lcWord, ['чек', 'шек']) && lcWord.length >= 6) return true;
-    if (endsWithSuffix(lcWord, mobileOWords)) return true;
+    if (endsWithSuffix(lcWord, mobileOSuffixes)) return true;
     if (!lcWord.endsWith('ок') || lcWord.length < 4) return false;
     // Diminutive suffixes: О drops before -и in plural
     if (endsWithAny(lcWord, mobileODiminutives)) return true;
