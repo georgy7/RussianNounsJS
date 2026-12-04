@@ -228,8 +228,8 @@ function validateCreateLemma(o) {
         }
     }
 
-    if (o.text == null) {
-        return 'A cyrillic word required.';
+    if ((typeof o.text !== 'string') || (o.text.length === 0)) {
+        return 'A text is required.';
     }
 
     if (!o.pluraleTantum) {

@@ -151,12 +151,3 @@ export function getPluralForms(lemma, lcWord) {
 
     return undefined;
 }
-
-/**
- * Check if a word has any exception forms.
- * @param {string} lcWord - lowercase word
- * @returns {boolean}
- */
-export function hasException(lcWord) {
-    return highPriorityBloomFilter.hasInteger(calculateHash(lcWord));
-}

@@ -118,7 +118,8 @@ function decline(engine, lemma, grCase, pluralForm) {
     // Сухово-Кобылин — leading fragments stay unchanged).
     if (!pluralForm && lemma.isASurname() && lemma.lower().includes('-')) {
         return lemma.text().split('-').map(part => {
-            if (hyphenPartExceptions.has(part.toLowerCase())) {
+            // An empty component (a word like '-А' or 'А-') stays as-is.
+            if ((part === '') || hyphenPartExceptions.has(part.toLowerCase())) {
                 return part;
             }
             // A component may yield several variants (Римской/Римскою) —
