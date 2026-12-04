@@ -152,8 +152,8 @@ function evaluateNamepart(namepart) {
             ? RussianNouns.Gender.MASCULINE
             : RussianNouns.Gender.FEMININE;
 
-        const check = (caseIndex, gcase) => {
-            const forms = rne.decline(Object.assign({ text: lemma, gender: genderConst }, flags), caseIndex);
+        const check = (caseNumber, gcase) => {
+            const forms = rne.decline(Object.assign({ text: lemma, gender: genderConst }, flags), caseNumber);
             if (forms.length > 1) { multiForm++; }
             const normalized = forms.map(f => f === undefined ? '?' : f.toUpperCase());
             const ok = normalized.some(f => f === word.toUpperCase());
