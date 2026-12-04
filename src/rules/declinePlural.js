@@ -61,7 +61,7 @@ const PLURAL_ENDINGS = [
     ['х', 'ых', 'их']     // prepositional / locative
 ];
 
-// caseIndex (2-7) → row index; locative (7) shares with prepositional (6)
+// caseNumber (2-7) → row index; locative (7) shares with prepositional (6)
 const PLURAL_ENDING_ROW = { 2: 0, 3: 1, 4: 2, 5: 3, 6: 4, 7: 4 };
 
 // Stem-vowel endings: [soft, hard] per case
@@ -72,7 +72,7 @@ const PLURAL_ENDINGS_STEM = [
     ['ях', 'ах']   // prepositional / locative
 ];
 
-// caseIndex (3,5,6,7) → row index; locative (7) shares with prepositional (6)
+// caseNumber (3,5,6,7) → row index; locative (7) shares with prepositional (6)
 const PLURAL_STEM_ROW = { 3: 0, 5: 1, 6: 2, 7: 2 };
 
 const GENITIVE_STRESS_DEPENDENT = ['жки', 'шки', 'чки', 'ножны'];
@@ -83,16 +83,16 @@ const GENITIVE_LI = createReversedTrie(['земли', 'петли', 'бли', '�
 const GENITIVE_YAT_DEVER = ['зять', 'деверь'];
 
 
-export function declinePlural(engine, lemma, caseIndex, plural) {
+export function declinePlural(engine, lemma, caseNumber, plural) {
     const lcPlural = toLowerCaseRu(plural);
 
     const lcLastChar = last(lcPlural);
     const lcLastBit = lcBit(lcLastChar);
 
-    if ((caseIndex === NOM) || ((caseIndex === 4) && !lemma.isAnimate())) {
+    if ((caseNumber === NOM) || ((caseNumber === 4) && !lemma.isAnimate())) {
         return plural;
     } else if (0b1000000000000000000100000000 & lcLastBit) {
-        if ((caseIndex === 2) || (caseIndex === 4)) {
+        if ((caseNumber === 2) || (caseNumber === 4)) {
             if (lcPlural.endsWith('овичи') || lcPlural.endsWith('евичи')) {
                 return init(plural) + 'ей';
             } else if ((lcPlural.endsWith('вны') || lcPlural.endsWith('полусотни')) && lcPlural !== 'овны') {
@@ -100,7 +100,7 @@ export function declinePlural(engine, lemma, caseIndex, plural) {
             } else if ('княжны' === lcPlural) {
                 return dropLast(plural, 2) + 'он';
             }
-        } else if (caseIndex === 5) {
+        } else if (caseNumber === 5) {
             if ((lcPlural.endsWith('дети') || lcPlural.endsWith('люди'))
                     && !lcPlural.endsWith('нелюди')) {
                 return init(plural) + 'ьми';
@@ -118,8 +118,8 @@ export function declinePlural(engine, lemma, caseIndex, plural) {
         (lemma.isASurname() || (gender === COM)) &&
         !endsWithSuffix(lcPlural, EXPLICIT_ZERO_SURNAMES_TREE);
 
-    // caseIndex >= 2 here; locative (7) shares endings with prepositional (6)
-    const endings = PLURAL_ENDINGS[PLURAL_ENDING_ROW[caseIndex]];
+    // caseNumber >= 2 here; locative (7) shares endings with prepositional (6)
+    const endings = PLURAL_ENDINGS[PLURAL_ENDING_ROW[caseNumber]];
 
     if (isSurnameType1 || lcPlural.endsWith('ничьи')) {
         return plural + endings[0];
@@ -128,12 +128,12 @@ export function declinePlural(engine, lemma, caseIndex, plural) {
     } else if (lcPlural.endsWith('ие') || endsWithSuffix(lcPlural, egoSoftPlural)) {
         return stem + endings[2];
 
-    } else if ((caseIndex > 2) && (caseIndex !== 4)) {
-        const stemEndings = PLURAL_ENDINGS_STEM[PLURAL_STEM_ROW[caseIndex]];
+    } else if ((caseNumber > 2) && (caseNumber !== 4)) {
+        const stemEndings = PLURAL_ENDINGS_STEM[PLURAL_STEM_ROW[caseNumber]];
 
         if (endsWithSuffix(lcPlural, SOFT_ENDINGS_TRIE)) {
             return init(plural) + stemEndings[0];
-        } else if (engine.sd.hasStressedEndingPlural(lemma, caseIndex).includes(true)) {
+        } else if (engine.sd.hasStressedEndingPlural(lemma, caseNumber).includes(true)) {
             return unYo(stem) + stemEndings[1];
         } else {
             return stem + stemEndings[1];
@@ -157,7 +157,7 @@ export function declinePlural(engine, lemma, caseIndex, plural) {
                 lcStem === 'зл'
             ) || (
                 endsWithAny(lcPlural, GENITIVE_STRESS_DEPENDENT) &&
-                engine.sd.hasStressedEndingPlural(lemma, caseIndex).includes(true)
+                engine.sd.hasStressedEndingPlural(lemma, caseNumber).includes(true)
             )) {
                 const end = last(stem);
                 return init(stem) + upperLike('о', end) + end;
@@ -332,7 +332,7 @@ export function declinePlural(engine, lemma, caseIndex, plural) {
         }
 
         if (endsInYiIi(lcPlural)) {
-            if (engine.sd.hasStressedEndingSingular(lemma, caseIndex).includes(true)) {
+            if (engine.sd.hasStressedEndingSingular(lemma, caseNumber).includes(true)) {
                 return dropLast(plural, 2) + 'ей';
             } else {
                 return dropLast(plural, 2) + 'ий';

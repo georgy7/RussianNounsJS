@@ -7,7 +7,7 @@ import { init, last, takeLast, hasChar, endsWithAny } from "../utils/strings.js"
 import { nonOvSurnames, foreignIaNames, irregularAyaSurnames } from "../settings/nameExceptions.js";
 import { NOM, GEN, DAT, ACC, INS, PREP, LOC } from "../caseNumbers.js";
 
-export function decline2(engine, lemma, caseIndex) {
+export function decline2(engine, lemma, caseNumber) {
     const word = lemma.text();
     const lcWord = lemma.lower();
 
@@ -41,7 +41,7 @@ export function decline2(engine, lemma, caseIndex) {
     // take the -и/-е endings: Данаи/Дан**е**/Дан**ю**/Дан**ей**/Дан**е**.
     const ayaIa = (lemma.isAName() || irregularAyaSurnames.has(lcWord)) &&
         lcWord.endsWith('ая') && !endsWithAny(lcWord, ayaExceptions);
-    switch (caseIndex) {
+    switch (caseNumber) {
         case NOM:
             return word;
 
@@ -104,7 +104,7 @@ export function decline2(engine, lemma, caseIndex) {
                 return [stem + 'ой', stem + 'ою'];
             } else if (soft() ||
                     (hasChar('жшчщц', last(lcStem)) &&
-                        !(engine.sd.hasStressedEndingSingular(lemma, caseIndex).includes(true)))) {
+                        !(engine.sd.hasStressedEndingSingular(lemma, caseNumber).includes(true)))) {
                 if ('и' === last(lcHead)) {
                     return head + 'ей';
                 } else {

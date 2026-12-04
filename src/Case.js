@@ -20,8 +20,8 @@ export const Case = Object.freeze({
 
 // 1-based case numbers (1 — nominative, …, 7 — locative), i.e. the
 // ordinal position of the case in CaseValues.
-export const CaseIndices = Object.fromEntries(CaseValues.map((x, i) => [x, i + 1]));
+export const CaseNumbers = Object.fromEntries(CaseValues.map((x, i) => [x, i + 1]));
 
-export function toCaseIndex(grCase) {
-    return (typeof grCase === "number") ? grCase : CaseIndices[grCase];
+export function toCaseNumber(grCase) {
+    return (typeof grCase === "number") ? grCase : CaseNumbers[grCase];
 }

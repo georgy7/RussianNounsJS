@@ -65,16 +65,16 @@ const ojeEndings = createReversedTrie([
 /**
  * @param {RussianNouns.Engine} engine
  * @param {RussianNouns.Lemma} lemma
- * @param {number} caseIndex
+ * @param {number} caseNumber
  * @returns {Array|string}
  */
-export function decline1(engine, lemma, caseIndex) {
+export function decline1(engine, lemma, caseNumber) {
     const word = lemma.text();
     const lcWord = lemma.lower();
 
     const lcLastChar = last(lcWord);
 
-    const stressedEndings = engine.sd.hasStressedEndingSingular(lemma, caseIndex);
+    const stressedEndings = engine.sd.hasStressedEndingSingular(lemma, caseNumber);
 
     let stem = getNounStem(lemma, lcWord, stressedEndings[0]);
     let head = init(word);
@@ -134,7 +134,7 @@ export function decline1(engine, lemma, caseIndex) {
         return wordForms;
     }
 
-    switch (caseIndex) {
+    switch (caseNumber) {
         case NOM:
             return word;
 
@@ -146,7 +146,7 @@ export function decline1(engine, lemma, caseIndex) {
                 case 'и':
                 case 'ы':
                     if (half) {
-                        return decline1Half(engine, lemma, caseIndex, lcWord);
+                        return decline1Half(engine, lemma, caseNumber, lcWord);
                     }
                     break;
 
@@ -213,7 +213,7 @@ export function decline1(engine, lemma, caseIndex) {
                 case 'и':
                 case 'ы':
                     if (half) {
-                        return decline1Half(engine, lemma, caseIndex, lcWord);
+                        return decline1Half(engine, lemma, caseNumber, lcWord);
                     }
                     break;
 
@@ -278,7 +278,7 @@ export function decline1(engine, lemma, caseIndex) {
                 case 'и':
                 case 'ы':
                     if (half) {
-                        return decline1Half(engine, lemma, caseIndex, lcWord);
+                        return decline1Half(engine, lemma, caseNumber, lcWord);
                     }
                     break;
                 
@@ -369,7 +369,7 @@ export function decline1(engine, lemma, caseIndex) {
                     }
                 case 'ы':
                     if (half) {
-                        return decline1Half(engine, lemma, caseIndex, lcWord);
+                        return decline1Half(engine, lemma, caseNumber, lcWord);
                     }
                     break;
                 
@@ -419,7 +419,7 @@ export function decline1(engine, lemma, caseIndex) {
     }
 }
 
-function decline1Half(engine, lemma, caseIndex, lcWord) {
+function decline1Half(engine, lemma, caseNumber, lcWord) {
     // The word in the «полу-» spelling (полчаса → получаса);
 // «полминуты» stays as-is.
     const poluText = () => (lcWord !== 'полминуты') ?
@@ -427,14 +427,14 @@ function decline1Half(engine, lemma, caseIndex, lcWord) {
 
     if ('полпути' === lcWord) {
         let lemmaCopy = fastClone(lemma, init(poluText()) + 'ь');
-        return decline0(engine, lemmaCopy, caseIndex);
+        return decline0(engine, lemmaCopy, caseNumber);
     } else if (lcWord.endsWith('зни') || lcWord.endsWith('сти')) {
         let lemmaCopy = fastClone(lemma, init(poluText()) + 'ь');
-        return decline3(engine, lemmaCopy, caseIndex);
+        return decline3(engine, lemmaCopy, caseNumber);
     } else {
         let lemmaCopy = fastClone(lemma, init(poluText()) +
             ((takeLast(lcWord, 2) === 'ни') ? 'я' : 'а'));
-        return decline2(engine, lemmaCopy, caseIndex);
+        return decline2(engine, lemmaCopy, caseNumber);
     }
 }
 

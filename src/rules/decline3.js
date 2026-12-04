@@ -9,14 +9,14 @@ export const specialD3 = {
     'мать': 'матерь'
 };
 
-export function decline3(engine, lemma, caseIndex) {
+export function decline3(engine, lemma, caseNumber) {
     const word = lemma.text();
     const lcWord = lemma.lower();
 
-    if (![NOM, ACC].includes(caseIndex)) {
+    if (![NOM, ACC].includes(caseNumber)) {
         if (Object.keys(specialD3).includes(lcWord)) {
             const lemmaCopy = fastClone(lemma, specialD3[lcWord]);
-            return decline3(engine, lemmaCopy, caseIndex);
+            return decline3(engine, lemmaCopy, caseNumber);
         }
     }
 
@@ -27,7 +27,7 @@ export function decline3(engine, lemma, caseIndex) {
     }
 
     if (takeLast(lcWord, 2) === 'мя') {
-        switch (caseIndex) {
+        switch (caseNumber) {
             case NOM:
             case ACC:
                 return word;
@@ -40,7 +40,7 @@ export function decline3(engine, lemma, caseIndex) {
                 return stem + 'енем';
         }
     } else {
-        switch (caseIndex) {
+        switch (caseNumber) {
             case NOM:
             case ACC:
                 return word;

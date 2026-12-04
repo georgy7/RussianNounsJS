@@ -1,7 +1,7 @@
 import { stressHashesA, stressHashesB } from "./settings/stressHashes.js";
 import { BloomFilter } from "./utils/bloom.js";
 import { Lemma, getIntGender } from "./Lemma.js";
-import { toCaseIndex } from "./Case.js";
+import { toCaseNumber } from "./Case.js";
 import { FEM, MASC, NEU, COM } from "./Gender.js";
 
 const stressBloomAB = (function () {
@@ -100,19 +100,19 @@ export function createStressDictionary() {
 
         hasStressedEndingSingular(query, grCase) {
             if (_bloomFilter.hasInteger(query._hash)) {
-                const caseIndex = toCaseIndex(grCase);
+                const caseNumber = toCaseNumber(grCase);
 
-                if ((caseIndex >= 1) && (caseIndex <= 7)) {
+                if ((caseNumber >= 1) && (caseNumber <= 7)) {
                     const v = _getOne(query);
 
                     if (v) {
                         const singular = v.split('-')[0];
-                        return _toResult(singular[caseIndex - 1]);
+                        return _toResult(singular[caseNumber - 1]);
                     } else if (getIntGender(query) === MASC) {
                         if (stressHashesA.has(query._hash)) {
-                            return _toResult('SEESEEE'[caseIndex - 1]);
+                            return _toResult('SEESEEE'[caseNumber - 1]);
                         } else if (stressHashesB.has(query._hash)) {
-                            return _toResult('SEEEEEE'[caseIndex - 1]);
+                            return _toResult('SEEEEEE'[caseNumber - 1]);
                         }
                     }
                 }
@@ -123,14 +123,14 @@ export function createStressDictionary() {
 
         hasStressedEndingPlural(query, grCase) {
             if (_bloomFilter.hasInteger(query._hash)) {
-                const caseIndex = toCaseIndex(grCase);
+                const caseNumber = toCaseNumber(grCase);
 
-                if (caseIndex >= 1 && caseIndex <= 6) {
+                if (caseNumber >= 1 && caseNumber <= 6) {
                     const v = _getOne(query);
 
                     if (v) {
                         const plural = v.split('-')[1];
-                        return _toResult(plural[caseIndex - 1]);
+                        return _toResult(plural[caseNumber - 1]);
                     } else if ((getIntGender(query) === MASC) &&
                             (stressHashesA.has(query._hash) ||
                                     (query.isAnimate() && stressHashesB.has(query._hash)))) {

@@ -2,17 +2,17 @@ import { decline3 } from "./decline3.js";
 import { init } from "../utils/strings.js";
 import { NOM, GEN, DAT, ACC, INS, PREP, LOC } from "../caseNumbers.js";
 
-export function decline0(engine, lemma, caseIndex) {
+export function decline0(engine, lemma, caseNumber) {
     const word = lemma.text();
     const lcWord = lemma.lower();
     if (lcWord.endsWith('путь')) {
-        if (caseIndex === INS) {
+        if (caseNumber === INS) {
             return init(word) + 'ём';
         } else {
-            return decline3(engine, lemma, caseIndex);
+            return decline3(engine, lemma, caseNumber);
         }
     } else if (lcWord.endsWith('дитя')) {
-        switch (caseIndex) {
+        switch (caseNumber) {
             case NOM:
             case ACC:
                 return word;

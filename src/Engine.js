@@ -1,4 +1,4 @@
-import { toCaseIndex } from "./Case.js";
+import { toCaseNumber } from "./Case.js";
 import { Lemma } from "./Lemma.js";
 import { makeDefaultStressDictionary } from "./settings/defaultStressDictionary.js";
 import { decline0 } from "./rules/decline0.js";
@@ -113,7 +113,7 @@ function declineAsList(engine, lemma, grCase, pluralForm) {
 
 function decline(engine, lemma, grCase, pluralForm) {
     const word = lemma.text();
-    const caseIndex = toCaseIndex(grCase);
+    const caseNumber = toCaseNumber(grCase);
 
     // Hyphenated surnames: inflect the components separately
     // (Римский-Корсаков → Римского-Корсакова; Бонч-Бруевич,
@@ -126,7 +126,7 @@ function decline(engine, lemma, grCase, pluralForm) {
             }
             // A component may yield several variants (Римской/Римскою) —
             // take the first one, as the references do.
-            const r = decline(engine, lemma.derive(part), caseIndex, undefined);
+            const r = decline(engine, lemma.derive(part), caseNumber, undefined);
             return Array.isArray(r) ? r[0] : r;
         }).join('-');
     }
@@ -138,22 +138,22 @@ function decline(engine, lemma, grCase, pluralForm) {
     }
 
     if (lemma.isPluraleTantum()) {
-        return declinePlural(engine, lemma, caseIndex, word);
+        return declinePlural(engine, lemma, caseNumber, word);
     } else if (pluralForm) {
-        return declinePlural(engine, lemma, caseIndex, pluralForm);
+        return declinePlural(engine, lemma, caseNumber, pluralForm);
     }
 
     switch (declension) {
         case -1:
             return word;
         case 0:
-            return decline0(engine, lemma, caseIndex);
+            return decline0(engine, lemma, caseNumber);
         case 1:
-            return decline1(engine, lemma, caseIndex);
+            return decline1(engine, lemma, caseNumber);
         case 2:
-            return decline2(engine, lemma, caseIndex);
+            return decline2(engine, lemma, caseNumber);
         case 3:
-            return decline3(engine, lemma, caseIndex);
+            return decline3(engine, lemma, caseNumber);
     }
 }
 
