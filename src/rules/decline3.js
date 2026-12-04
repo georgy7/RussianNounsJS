@@ -2,14 +2,7 @@ import { fastClone } from "../Lemma.js";
 import { getNounStem } from "./common.js";
 import { bincludes, vowelCount } from "../utils/alphabet.js";
 import { last, takeLast, endsWithAny } from "../utils/strings.js";
-
-const NOM = 0;
-const GEN = 1;
-const DAT = 2;
-const ACC = 3;
-const INS = 4;
-const PREP = 5;
-const LOC = 6;
+import { NOM, GEN, DAT, ACC, INS, PREP, LOC } from "../caseNumbers.js";
 
 export const specialD3 = {
     'дочь': 'дочерь',

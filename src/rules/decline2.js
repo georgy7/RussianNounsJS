@@ -5,14 +5,7 @@ import { bincludes, vowels, vowelCount } from "../utils/alphabet.js";
 import { toLowerCaseRu } from "../utils/letterCase.js";
 import { init, last, takeLast, hasChar, endsWithAny } from "../utils/strings.js";
 import { nonOvSurnames, foreignIaNames, irregularAyaSurnames } from "../settings/nameExceptions.js";
-
-const NOM = 0;
-const GEN = 1;
-const DAT = 2;
-const ACC = 3;
-const INS = 4;
-const PREP = 5;
-const LOC = 6;
+import { NOM, GEN, DAT, ACC, INS, PREP, LOC } from "../caseNumbers.js";
 
 export function decline2(engine, lemma, caseIndex) {
     const word = lemma.text();

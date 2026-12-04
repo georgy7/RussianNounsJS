@@ -66,7 +66,9 @@ export function createStressDictionary() {
          * @param {RussianNouns.Lemma|Object} lemma
          * @param {string} settings Settings string in format 1234567-123456.
          * Before the dash — singular, after the dash — plural.
-         * Character position — case number in {@link RussianNouns.CASES}.
+         * The N-th character corresponds to the N-th case
+         * (1 — nominative, …, 7 — locative, the ordinal position in
+         * {@link RussianNouns.CASES}).
          * Possible values for each character:
          * S — stress only on the stem;
          * s — more often on the stem;
@@ -100,17 +102,17 @@ export function createStressDictionary() {
             if (_bloomFilter.hasInteger(query._hash)) {
                 const caseIndex = toCaseIndex(grCase);
 
-                if (caseIndex >= 0) {
+                if ((caseIndex >= 1) && (caseIndex <= 7)) {
                     const v = _getOne(query);
 
                     if (v) {
                         const singular = v.split('-')[0];
-                        return _toResult(singular[caseIndex]);
+                        return _toResult(singular[caseIndex - 1]);
                     } else if (getIntGender(query) === MASC) {
                         if (stressHashesA.has(query._hash)) {
-                            return _toResult('SEESEEE'[caseIndex]);
+                            return _toResult('SEESEEE'[caseIndex - 1]);
                         } else if (stressHashesB.has(query._hash)) {
-                            return _toResult('SEEEEEE'[caseIndex]);
+                            return _toResult('SEEEEEE'[caseIndex - 1]);
                         }
                     }
                 }
@@ -123,12 +125,12 @@ export function createStressDictionary() {
             if (_bloomFilter.hasInteger(query._hash)) {
                 const caseIndex = toCaseIndex(grCase);
 
-                if (caseIndex >= 0 && caseIndex < 6) {
+                if (caseIndex >= 1 && caseIndex <= 6) {
                     const v = _getOne(query);
 
                     if (v) {
                         const plural = v.split('-')[1];
-                        return _toResult(plural[caseIndex]);
+                        return _toResult(plural[caseIndex - 1]);
                     } else if ((getIntGender(query) === MASC) &&
                             (stressHashesA.has(query._hash) ||
                                     (query.isAnimate() && stressHashesB.has(query._hash)))) {

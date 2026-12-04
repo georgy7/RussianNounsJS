@@ -89,13 +89,12 @@ coat.getDeclension();
 // ◂ -1
 
 
-// Cases can be specified not only by name, but also by index.
-// There is a list of cases: NOM, GEN, DAT, ACC, INS, PREP.
-// And there is also the locative case as the seventh.
-// It usually matches the prepositional one.
-//
-// You can either iterate over the list of cases by name (as below)
-// or pass the index directly: `rne.decline(mountain, 1)` is the genitive.
+// Cases can be specified not only by constants (the `Case` values),
+// but you can also iterate over them using the `CASES` array
+// (as below) and even pass their numbers directly: 1 — nominative,
+// 2 — genitive, …, 6 — prepositional, 7 — locative (the locative
+// usually matches the prepositional one).
+// `rne.decline(mountain, 2)` is the genitive.
 
 let mountain = Lemma.create({
     text: 'гора',

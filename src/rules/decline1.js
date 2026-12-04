@@ -20,15 +20,7 @@ import {
 import { extractDeclensionType, LDT_PREP, LDT_U } from "../LocativeForm.js";
 import { fastClone, getIntGender } from "../Lemma.js";
 
-// The numeric case indices (mirroring the public Case enum;
-// duplicated here to avoid a circular import through index.js).
-const NOM = 0;
-const GEN = 1;
-const DAT = 2;
-const ACC = 3;
-const INS = 4;
-const PREP = 5;
-const LOC = 6;
+import { NOM, GEN, DAT, ACC, INS, PREP, LOC } from "../caseNumbers.js";
 
 const uForm = new Set(uFormWords);
 

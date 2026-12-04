@@ -11,6 +11,7 @@ import { locativeDictionary, toLocativeDictionaryKey } from "./settings/locative
 import { hyphenPartExceptions } from "./settings/nameExceptions.js";
 import { LocativeForm, extractPreposition, extractDeclensionType, extractAttributes } from "./LocativeForm.js";
 import { toLowerCaseRu, capitalizeAll } from './utils/letterCase.js';
+import { PREP } from './caseNumbers.js';
 
 export class Engine {
 
@@ -23,14 +24,15 @@ export class Engine {
     /**
      * @param {RussianNouns.Lemma|Object} lemma Nominative singular word with metadata.
      * @param {string|number} grammaticalCase Case name (one of the `Case` values)
-     * or its zero-based index in `CASES` (0 — nominative ... 6 — locative).
+     * or its number (1 — nominative ... 7 — locative; the ordinal position
+     * in `CASES`).
      * @param {string} pluralForm Plural form.
      * If provided, the result will be in plural.
      * Ignored for plurale tantum.
      * @returns {Array} Array, since there can be secondary genitive and accusative cases. Feminine
      * nouns in instrumental can have either -ей/-ой or -ею/-ою endings.
      * The second prepositional case (locative) is not included in the prepositional.
-     * An unknown case (a case name not in `CASES` or an index outside 0..6)
+     * An unknown case (a case name not in `CASES` or a number outside 1..7)
      * yields an empty result `[undefined]`, no exception is thrown.
      */
     decline(lemma, grammaticalCase, pluralForm) {
@@ -156,15 +158,14 @@ function decline(engine, lemma, grCase, pluralForm) {
 }
 
 function toLocativeSingular(engine, declension, lemma, declensionType) {
-    const PREPOSITIONAL = 5;
     switch (declension) {
         case 0:
-            return decline0(engine, lemma, PREPOSITIONAL);
+            return decline0(engine, lemma, PREP);
         case 1:
             return toLocativeSingular1(engine, lemma, declensionType);
         case 2:
-            return decline2(engine, lemma, PREPOSITIONAL);
+            return decline2(engine, lemma, PREP);
         case 3:
-            return decline3(engine, lemma, PREPOSITIONAL);
+            return decline3(engine, lemma, PREP);
     }
 }

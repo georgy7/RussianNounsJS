@@ -9,9 +9,8 @@
  * for suffix matching and exception lists. The critical path remains
  * fast because rules are ordered by frequency.
  *
- * Bitmask note: bitmasks use the order of Russian alphabet letters
- * backwards (without Ё). This is a performance optimization for fast
- * suffix matching.
+ * Bitmask note: letter bitmasks use the order of Russian alphabet letters
+ * (bit n = the n-th letter from "а", without Ё, which is equal to "е").
  */
 
 import { FEM, MASC, NEU, COM } from '../Gender.js';
@@ -25,6 +24,7 @@ import { bincludes, vowels } from '../utils/alphabet.js';
 import { toLowerCaseRu, upperLike } from '../utils/letterCase.js';
 import { init, last, takeLast, dropLast, charFromEnd, hasChar, endsWithAny, unYo } from '../utils/strings.js';
 import { getPluralForms } from '../settings/irregularNouns.js';
+import { NOM } from '../caseNumbers.js';
 import {
     YA_D1_SOFT_STEM,
     matchesAYaWords2,
@@ -55,7 +55,7 @@ import {
     isShchupaltsye
 } from '../settings/pluralizeConfig.js';
 
-const NOMINATIVE = 0;
+const NOMINATIVE = NOM;
 
 // ============================================================
 // Helper: Yo-stem generator
