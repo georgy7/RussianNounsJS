@@ -42,8 +42,15 @@ export function letterMask(letters) {
     return mask;
 }
 
+// The vowels are few, but scattered over the whole alphabet (from
+// а to я), so the consonants are computed as the inverse of the
+// vowels mask; the trailing (1 << 26) - 1 cuts off the end of the
+// alphabet to drop the hard sign ъ and the soft sign ь, which are
+// neither vowels nor consonants.
 export const vowels = letterMask('аеиоуыэюя');
 export const consonants = (~vowels) & ((1 << 26) - 1);
+// й is a consonant, but it behaves specially, so the rules often
+// need consonants without it.
 export const consonantsExceptJ = consonants ^ (1 << 9);
 
 function isVowel(lcChar) {

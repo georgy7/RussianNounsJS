@@ -8,7 +8,7 @@ import { createReversedTrie, endsWithSuffix } from "../utils/trie.js";
 import { BloomFilter } from "../utils/bloom.js";
 import { calculateHash } from "../utils/hash.js";
 import { unique } from "../utils/lists.js";
-import { bincludes, consonants, vowelCount } from "../utils/alphabet.js";
+import { bincludes, consonants, vowelCount, letterMask } from "../utils/alphabet.js";
 import { toLowerCaseRu, upperLike } from "../utils/letterCase.js";
 import { init, last, takeLast, charFromEnd, hasChar, endsWithAny, unYo } from "../utils/strings.js";
 import { locativeDictionary, toLocativeDictionaryKey } from "../settings/locativeDictionary.js";
@@ -438,9 +438,12 @@ function decline1Half(engine, lemma, caseNumber, lcWord) {
     }
 }
 
+// isHalfCompound: пол- compounds (полминуты...) end in one of these.
+const halfCompoundLastLetters = letterMask('аиыья');
+
 function isHalfCompound(lcWord) {
     if (lcWord.startsWith('пол')
-        && bincludes(0b10011000000000000000000100000001, last(lcWord))
+        && bincludes(halfCompoundLastLetters, last(lcWord))
         && (lcWord[3] !== 'л')
         && (vowelCount(lcWord) >= 2)) {
 

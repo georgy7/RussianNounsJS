@@ -1,4 +1,4 @@
-import { getNounStem } from "./common.js";
+import { getNounStem, sibilantVelarLetters } from "./common.js";
 import { FEM, COM } from "../Gender.js";
 import { getIntGender } from "../Lemma.js";
 import { bincludes, vowels, vowelCount } from "../utils/alphabet.js";
@@ -57,7 +57,7 @@ export function decline2(engine, lemma, caseNumber) {
             } else if (lcWord.endsWith('ничья')) {
                 return head + 'ей';
             } else if (
-                soft() || bincludes(0b11101000000000010001001000, last(lcStem))  // soft, sibilant or velar
+                soft() || bincludes(sibilantVelarLetters, last(lcStem))  // soft, sibilant or velar
             ) {
                 return head + 'и';
             }

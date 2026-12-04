@@ -1,6 +1,6 @@
 import { fastClone } from "../Lemma.js";
 import { getNounStem } from "./common.js";
-import { bincludes, vowelCount } from "../utils/alphabet.js";
+import { bincludes, vowelCount, letterMask } from "../utils/alphabet.js";
 import { last, takeLast, endsWithAny } from "../utils/strings.js";
 import { NOM, GEN, DAT, ACC, INS, PREP, LOC } from "../caseNumbers.js";
 
@@ -58,8 +58,11 @@ export function decline3(engine, lemma, caseNumber) {
     }
 }
 
+// halfSomethingLight: пол- words (полуночи...) end in one of these.
+const halfLightLastLetters = letterMask('иы');
+
 function halfSomethingLight(lcWord) {
     return lcWord.endsWith('полночь') || (lcWord.startsWith('пол')
-        && bincludes(0b00001000000000000000000100000000, last(lcWord))
+        && bincludes(halfLightLastLetters, last(lcWord))
         && (vowelCount(lcWord) >= 2));
 }

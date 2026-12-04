@@ -15,7 +15,7 @@
 
 import { FEM, MASC, NEU, COM } from '../Gender.js';
 import { getIntGender } from '../Lemma.js';
-import { getNounStem, isMobileOWord, egoEndings, egoSoftMasc, cStem, stemsByStress } from './common.js';
+import { getNounStem, isMobileOWord, egoEndings, egoSoftMasc, cStem, stemsByStress, sibilantVelarLetters } from './common.js';
 import { softD1, isAdjectiveLike } from './decline1.js';
 import { specialD3 } from './decline3.js';
 import { createReversedTrie, endsWithSuffix } from '../utils/trie.js';
@@ -120,7 +120,7 @@ function yeruOrI(engine, lemma, word, stem, lcStem, lcWord, stressedEnding, simp
         return part.substring(0, index) + r + part.substring(index + 1);
     }
 
-    if (bincludes(0b11101000000000010001001000, last(lcStem))  // sibilant or velar
+    if (bincludes(sibilantVelarLetters, last(lcStem))  // sibilant or velar
         || hasChar('яйь', last(lcWord))
         || endsWithAny(lcWord, ['сосед'])) {
 

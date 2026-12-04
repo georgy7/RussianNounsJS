@@ -4,7 +4,7 @@ import { getNounStem0, egoSoftPlural } from "./common.js";
 import { surnameType1Plural } from "./names.js";
 import { NOM } from "../caseNumbers.js";
 import { createReversedTrie, endsWithSuffix } from "../utils/trie.js";
-import { bincludes, lcBit, vowels, consonantsExceptJ, LOWERCASE_A, UPPERCASE_A } from "../utils/alphabet.js";
+import { bincludes, lcBit, vowels, consonantsExceptJ, LOWERCASE_A, UPPERCASE_A, letterMask } from "../utils/alphabet.js";
 import { toLowerCaseRu, upperLike } from "../utils/letterCase.js";
 import { init, last, dropLast, charFromEnd, hasChar, endsWithAny, unYo } from "../utils/strings.js";
 import {
@@ -83,6 +83,10 @@ const GENITIVE_LI = createReversedTrie(['земли', 'петли', 'бли', '�
 const GENITIVE_YAT_DEVER = ['зять', 'деверь'];
 
 
+// Plural nouns ending in -и/-ы (дети, княжны, -овичи...) take the
+// i-type endings below.
+const iPluralLastLetters = letterMask('иы');
+
 export function declinePlural(engine, lemma, caseNumber, plural) {
     const lcPlural = toLowerCaseRu(plural);
 
@@ -91,7 +95,7 @@ export function declinePlural(engine, lemma, caseNumber, plural) {
 
     if ((caseNumber === NOM) || ((caseNumber === 4) && !lemma.isAnimate())) {
         return plural;
-    } else if (0b1000000000000000000100000000 & lcLastBit) {
+    } else if (iPluralLastLetters & lcLastBit) {
         if ((caseNumber === 2) || (caseNumber === 4)) {
             if (lcPlural.endsWith('овичи') || lcPlural.endsWith('евичи')) {
                 return init(plural) + 'ей';

@@ -3,9 +3,28 @@ import { getIntGender } from "../Lemma.js";
 import { createReversedTrie, endsWithSuffix } from "../utils/trie.js";
 import { BloomFilter } from "../utils/bloom.js";
 import { calculateHash } from "../utils/hash.js";
-import { bincludes, lcBit, vowels, consonantsExceptJ } from "../utils/alphabet.js";
+import { bincludes, lcBit, vowels, consonantsExceptJ, letterMask } from "../utils/alphabet.js";
 import { upperLike } from "../utils/letterCase.js";
 import { init, last, takeLast, dropLast, charFromEnd, endsWithAny, unYo } from "../utils/strings.js";
+
+// Fast pre-filter letter masks (Bloom-filter style): they reject most
+// words before the suffix tries and word lists are touched. Each mask
+// is initialized once at module load; the letters are the possible
+// final letters of the words that the surrounding rules handle.
+
+// Stems ending in a sibilant or velar (г ж к х ч ш щ) take -ом/-ем
+// (or the -и plural form) instead of the default.
+export const sibilantVelarLetters = letterMask('гжкхчшщ');
+
+// getStemDefault: the second-to-last letter of a -о word whose stem
+// is the word minus its last letter.
+const oStemLetters = letterMask('влмнстх');
+
+// hasMobileVowel: possible final letters of mobile-vowel nouns,
+// split by the secondary condition (a known mobile-vowel suffix vs
+// an explicit word list).
+const mobileVowelSuffixLetters = letterMask('клрс');
+const mobileVowelWordLetters = letterMask('бвклмнрстх');
 
 // Suffixes of lemmas in -ий/-ей (last letter й/е) that take the HARD
 // -ом- endings (-ому, -ого, -ом): -ский (русский → русскому),
@@ -82,7 +101,7 @@ export function getStemDefault(word, lcWord, lcLastChar) {
     const lcSecondLastChar = charFromEnd(lcWord, 2);
 
     if (('ь' === lcSecondLastChar) ||
-            ('о' === lcLastChar && bincludes(0b1001100011100000000100, lcSecondLastChar))) { // влмнстх
+            ('о' === lcLastChar && bincludes(oStemLetters, lcSecondLastChar))) {
         return init(word);
     }
 
@@ -121,15 +140,15 @@ export function getStemSoftSign(lemma, word, lcWord) {
 }
 
 export function hasMobileVowel(lemma, lcWord, lcLastBit) {
-    // Case 1: кл рс
-    // Case 2: бв клмн рст х
+    // Case 1: клрс + a known mobile-vowel suffix
+    // Case 2: бвклмнрстх + an explicit word list (or animate «посол»)
     return (
-            ((0b0000110000110000000000 & lcLastBit) !== 0) &&
+            ((mobileVowelSuffixLetters & lcLastBit) !== 0) &&
             endsWithSuffix(lcWord, mobileVowelSuffixes) &&
             !(['новосел', 'новосёл'].includes(lcWord))
         ) ||
         (
-            ((0b1001110011110000000110 & lcLastBit) !== 0) &&
+            ((mobileVowelWordLetters & lcLastBit) !== 0) &&
             (
                 (mobileVowelWordsBloom.hasInteger(lemma._hash) && mobileVowelWords.has(lemma._hash)) ||
                 (lemma.isAnimate() && lcWord.endsWith('посол'))

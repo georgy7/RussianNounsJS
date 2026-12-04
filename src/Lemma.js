@@ -103,10 +103,14 @@ export class Lemma {
      * All flags are preserved; the declension is recalculated.
      * Used for the components of hyphenated surnames.
      *
-     * @param {string} text
-     * @returns {RussianNouns.Lemma}
+     * @param {string} text A non-empty string.
+     * @returns {RussianNouns.Lemma} A frozen lemma.
+     * @throws {Error} If the text is missing or empty.
      */
     derive(text) {
+        if (badText(text)) {
+            throw new Error('A text is required.');
+        }
         const l = new Lemma(this);
         l._txt = text;
         l._lc = toLowerCasePortable(text);
@@ -118,7 +122,7 @@ export class Lemma {
         l._flags = (l._flags & ((1 << 16) - 1)) |
             leftShift(16) * (2 + calculateDeclension(
                 l._lc, this.isPluraleTantum(), getIntGender(l), this.isIndeclinable(), nameFlags));
-        return l;
+        return Object.freeze(l);
     }
 
     isPluraleTantum() {
@@ -212,6 +216,11 @@ export function fastClone(lemma, newText) {
  * @param o A plain old JavaScript object.
  * @returns {string|null} Error description in English, or null.
  */
+// A lemma text must be a non-empty string. Shared by the regular
+// validation and Lemma.derive.
+const badText = (text) =>
+    (typeof text !== 'string') || (text.length === 0);
+
 function validateCreateLemma(o) {
     if (null == o) {
         return 'No parameters specified.';
@@ -228,7 +237,7 @@ function validateCreateLemma(o) {
         }
     }
 
-    if ((typeof o.text !== 'string') || (o.text.length === 0)) {
+    if (badText(o.text)) {
         return 'A text is required.';
     }
 
