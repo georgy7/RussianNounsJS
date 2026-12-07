@@ -216,6 +216,24 @@ ${cap(pl(снег, 1))} ${pl(неведомая, 2)} ${pl(высота, 2)}.`);
 // Снега неведомых высот.
 ```
 
+### Surnames, names and patronymics
+
+Surnames, first names and patronymics often break the regular noun
+inflection, so the library can inflect them separately — flag the lemma
+according to what the word is: `surname: true`, `name: true` or
+`patronymic: true`.
+
+```js
+rne.decline({ text: 'Салтыкова', gender: Gender.FEMININE, surname: true }, Case.GENITIVE);
+// ◂ [ "Салтыковой" ]
+
+rne.decline({ text: 'Жванко', gender: Gender.FEMININE, surname: true }, Case.GENITIVE);
+// ◂ [ "Жванко" ]
+
+rne.decline({ text: 'Фомич', gender: Gender.MASCULINE, patronymic: true }, Case.INSTRUMENTAL);
+// ◂ [ "Фомичом" ]
+```
+
 ## Limitations
 
 This library does not prevent you from misusing [singularia tantum](https://en.wikipedia.org/wiki/Plurale_tantum#Singulare_tantum).

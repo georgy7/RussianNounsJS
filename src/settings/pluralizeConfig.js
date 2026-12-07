@@ -234,7 +234,7 @@ export function isAnimateYonok(lcWord, lemma) {
 }
 
 /**
- * Check if a word ends in -онок with hard sign constraint.
+ * Check if a word ends in -онок after ж/ш/ч and is animate.
  * @param {string} lcWord - lowercase word
  * @param {Object} lemma - Lemma object
  * @returns {boolean}

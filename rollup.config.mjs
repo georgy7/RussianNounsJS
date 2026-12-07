@@ -45,7 +45,7 @@ export default [
           targets: {
             node: '14', browsers: 'last 1 version, not dead'
           },
-          modules: false // важно для tree-shaking
+          modules: false // important for tree-shaking
         }]
       ]
     })
@@ -67,7 +67,7 @@ export default [
     })
   },
 
-  // Самодостаточный скрипт для браузеров
+  // Self-contained script for browsers
   {
     input: 'src/index.js',
     output: {
@@ -88,9 +88,9 @@ export default [
     })
   },
 
-  // Для Duktape, MuJS и других движков ECMAScript 5
-  // Используйте совместно с библиотекой полифилов core-js
-  // Данная сборка подходит для Espruino (require from Storage) с минимальными полифилами
+  // For Duktape, MuJS and other ECMAScript 5 engines.
+  // Use together with the core-js polyfill library.
+  // This build also fits Espruino (require from Storage) with minimal polyfills.
   {
     input: 'src/index.js',
     output: {
@@ -101,30 +101,30 @@ export default [
     },
     plugins: getPlugins({
       assumptions: {
-        setClassMethods: true,          // prototype.method = ... вместо defineProperty
-        setPublicClassFields: true,     // this.field = ... вместо defineProperty
-        setComputedProperties: true,    // Присваивание вычисляемых свойств вместо defineProperty
-        noClassCalls: true,             // Убирает код проверок использования оператора new
-        iterableIsArray: true           // Превращает for...of в старомодные циклы
+        setClassMethods: true,          // prototype.method = ... instead of defineProperty
+        setPublicClassFields: true,     // this.field = ... instead of defineProperty
+        setComputedProperties: true,    // assignment of computed properties instead of defineProperty
+        noClassCalls: true,             // removes the code checking the use of the new operator
+        iterableIsArray: true           // transforms for...of into old-fashioned loops
       },
       presets: [
         ['@babel/preset-env', {
           modules: false,
-          // Не включать corejs и полифилы
+          // Do not include corejs and polyfills
           useBuiltIns: false,
           corejs: false,
 
-          // Исключаем стандартную обработку классов из общего пресета
+          // Exclude the standard class transforms from the common preset
           exclude: [
             '@babel/plugin-transform-classes',
             '@babel/plugin-transform-class-properties'
           ]
         }]
       ],
-      // Подключаем плагин классов отдельно с локальным loose-режимом,
-      // поскольку глобальный loose-режим отменит точечные настройки assumptions,
-      // что приведёт, например, к использованию итераторов, что потребует
-      // дополнительного полифила, что усложнит загрузку скрипта на микроконтроллеры.
+      // Plug the classes transforms in separately in a local loose mode,
+      // since the global loose mode would cancel the targeted assumptions,
+      // leading, for example, to iterator usage, which would require an
+      // extra polyfill and complicate loading the script on microcontrollers.
       plugins: [
         ['@babel/plugin-transform-class-properties', { loose: true }],
         ['@babel/plugin-transform-classes', { loose: true }]

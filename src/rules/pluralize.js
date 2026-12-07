@@ -368,7 +368,7 @@ function pluralizeDeclension1(engine, lemma, word, lcWord, stem, lcStem,
             return unique(result);
         }
 
-        // Rule M12: Animate onok with hard sign constraint
+        // Rule M12: animate words ending in -онок after ж/ш/ч
         if (isAnimateOnok(lcWord, lemma)) {
             result.push(dropLast(word, 4) + 'ата');
             return unique(result);
@@ -439,7 +439,7 @@ function pluralizeDeclension1(engine, lemma, word, lcWord, stem, lcStem,
             return unique(result);
         }
 
-        // Rule N4: -ое ending with hard sign constraint
+        // Rule N4
         if (lcWord.endsWith('ое')) {
             if (isOieWithHardStem(lcStem)) {
                 result.push(stem + 'ие');
