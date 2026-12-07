@@ -64,14 +64,14 @@ const evalDir = path.join(__dirname, '..', 'petrovich-eval');
 
 // The six Petrovich cases (the library's locative is not part of the
 // eval and is not iterated by the references either).
-// The first element is the library case number (1-based).
+// The case number in the library is 1-based and is equal to the index in this array plus one.
 const CASES = [
-    [1, 'nominative'],
-    [2, 'genitive'],
-    [3, 'dative'],
-    [4, 'accusative'],
-    [5, 'instrumental'],
-    [6, 'prepositional']
+    'nominative',
+    'genitive',
+    'dative',
+    'accusative',
+    'instrumental',
+    'prepositional'
 ];
 
 // namepart -> the Lemma flags our library needs to inflect it.
@@ -178,13 +178,13 @@ function evaluateNamepart(namepart) {
 
         if (tags.includes('0')) {
             // Aptotic: every case must equal the word.
-            for (const [i, gcase] of CASES) { check(i, gcase); }
+            for (const [i, gcase] of CASES.entries()) { check(i + 1, gcase); }
         } else {
             // One case tag per row; the first match wins (as in the references).
             const TAG_TO_CASE = { 'им': 1, 'рд': 2, 'дт': 3, 'вн': 4, 'тв': 5, 'пр': 6 };
-            for (const [tag, i] of Object.entries(TAG_TO_CASE)) {
+            for (const [tag, caseNumber] of Object.entries(TAG_TO_CASE)) {
                 if (tags.includes(tag)) {
-                    check(i, CASES[i - 1][1]);
+                    check(caseNumber, CASES[caseNumber - 1]);
                     break;
                 }
             }
