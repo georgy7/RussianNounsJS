@@ -8,9 +8,9 @@ import { createReversedTrie, endsWithSuffix } from "../utils/trie.js";
 import { BloomFilter } from "../utils/bloom.js";
 import { calculateHash } from "../utils/hash.js";
 import { unique } from "../utils/lists.js";
-import { bincludes, consonants, vowelCount, letterMask } from "../utils/alphabet.js";
+import { bincludes, consonants, vowelCount, letterMask, LOWERCASE_A, LOWERCASE_YO } from "../utils/alphabet.js";
 import { toLowerCaseRu, upperLike } from "../utils/letterCase.js";
-import { init, last, takeLast, charFromEnd, hasChar, endsWithAny, unYo } from "../utils/strings.js";
+import { init, last, takeLast, charFromEnd, hasChar, charCodeIndex, endsWithAny, unYo } from "../utils/strings.js";
 import { locativeDictionary, toLocativeDictionaryKey } from "../settings/locativeDictionary.js";
 import { uFormWords } from "../settings/uForm.js";
 import {
@@ -450,7 +450,9 @@ function isHalfCompound(lcWord) {
         let subWord = lcWord.substring(3);
 
         // In case of hyphens.
-        let offset = subWord.search(/[а-яё]/);
+        let offset = charCodeIndex(subWord, (code) => (
+                (code >= LOWERCASE_A) && (code < LOWERCASE_A + 0x20))
+                || (code === LOWERCASE_YO));    // [а-яё]
 
         // It must not be a vowel, nor a soft sign, nor a hard sign.
         return (offset >= 0) && bincludes(consonants, subWord[offset]);

@@ -40,3 +40,12 @@ export function hasChar(str, ch) {
 export function endsWithAny(w, arr) {
     return arr.some(a => w.endsWith(a));
 }
+
+export function charCodeIndex(str, predicate) {
+    for (let i = 0; i < str.length; i++) {
+        if (predicate(str.charCodeAt(i))) {
+            return i;
+        }
+    }
+    return -1;
+}
