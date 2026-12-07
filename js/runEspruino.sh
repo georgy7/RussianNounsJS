@@ -62,7 +62,14 @@ failed=0
 # Test sources: the dedicated Espruino tests plus the main API test
 # (testAPI.js shares this file with the Node.js/Duktape runs in
 # check.sh; the `process` shim at its top makes it portable).
-SOURCES=("$HERE"/tests/espruino*.js "$HERE"/testAPI.js)
+# espruinoCorpora.js is NOT a standalone test: it is the template used
+# by runEspruinoCorpora.sh (the corpus JSON is inlined before it), so it
+# needs CORPORA_DATA and is excluded here.
+SOURCES=()
+for src in "$HERE"/tests/espruino*.js "$HERE"/testAPI.js; do
+    [ "$(basename "$src")" = "espruinoCorpora.js" ] && continue
+    SOURCES+=("$src")
+done
 
 for src in "${SOURCES[@]}"; do
     base="$(basename "$src" .js)"
