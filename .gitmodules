@@ -1,3 +1,6 @@
 [submodule "petrovich-eval"]
 	path = petrovich-eval
 	url = https://github.com/petrovich/petrovich-eval.git
+[submodule "Espruino"]
+	path = Espruino
+	url = https://github.com/espruino/Espruino.git

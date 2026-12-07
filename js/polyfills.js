@@ -8,8 +8,13 @@ if (!Object.freeze) {
 
 if (typeof Set === 'undefined') {
     var Set = class Set {
-        constructor() {
+        constructor(iterable) {
             this._a = [];
+            if (iterable) {
+                for (var i = 0; i < iterable.length; i++) {
+                    this.add(iterable[i]);
+                }
+            }
         }
         add(x) {
             if (!this.has(x)) {
@@ -21,6 +26,9 @@ if (typeof Set === 'undefined') {
         }
         forEach(fn) {
             this._a.forEach(fn);
+        }
+        get size() {
+            return this._a.length;
         }
     };
 }
@@ -38,6 +46,9 @@ if (typeof Map === 'undefined') {
         }
         has(x) {
             return Object.keys(this._sparse).indexOf(x.toString()) >= 0;
+        }
+        get size() {
+            return Object.keys(this._sparse).length;
         }
     };
 }

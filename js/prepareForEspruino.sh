@@ -14,7 +14,7 @@ rm "$TEMPFILE"
 
 cat polyfills.js \
     "$EIGHTBIT" > "$RESULT"
-echo 'module.exports = RussianNouns;' >> "$RESULT"
+echo '(typeof module !== "undefined") && (module.exports = RussianNouns);' >> "$RESULT"
 
 echo "Saved to RN.js"
 

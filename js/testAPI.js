@@ -1,5 +1,19 @@
 // <editor-fold defaultstate="collapsed" desc="Assertion functions">
 
+// Espruino (unlike Node.js) exposes the board name as process.env.BOARD;
+// use it to tell the interpreters apart.
+const ESPRUINO = typeof process !== "undefined" && !!process.env && typeof process.env.BOARD !== "undefined";
+
+// Portable test failure: on Node.js the test process exits; on Espruino
+// the test throws, so that the runner (runEspruino.sh) sees a non-zero
+// exit code.
+function fail(code) {
+    if (!ESPRUINO) {
+        process.exit(code);
+    }
+    throw new Error('Test failed (exit ' + code + ')');
+}
+
 function assertEquals(a, b, msg) {
     if (a !== b) {
         console.log(`${a} !== ${b}`);
@@ -8,14 +22,14 @@ function assertEquals(a, b, msg) {
             console.log(msg);
         }
 
-        process.exit(1);
+        fail(1);
     }
 }
 
 function assertIsArray(a) {
     if (!(a instanceof Array)) {
         console.log(`${a} is not an array`);
-        process.exit(1);
+        fail(1);
     }
 }
 
@@ -65,7 +79,7 @@ function assertAllCases(results, values) {
             }
         } else {
             console.log(`${value} is neither an array nor a string.`);
-            process.exit(1);
+            fail(1);
         }
     }
 }
@@ -546,6 +560,26 @@ if (typeof RussianNouns === "undefined") {
     }
 
     function cap(str) {
+        if (str.length === 0) {
+            return str;
+        }
+        if (!ESPRUINO) {
+            // Node.js: keep the native conversion, so the test keeps
+            // comparing the library's case logic against the engine's
+            // own case functions.
+            return str[0].toUpperCase() + str.substring(1);
+        }
+        // Espruino, 8-bit (CP1251) mode: native toUpperCase() is
+        // unreliable for Cyrillic there, so convert the first letter
+        // by the same table logic the library uses (Cyrillic is
+        // contiguous in CP1251, case diff 0x20, except ё/Ё).
+        var ch = str.charCodeAt(0);
+        if (ch === 0xFE) {
+            return String.fromCharCode(0xEA) + str.substring(1); // ё -> Ё
+        }
+        if ((ch >= 0xE0 && ch <= 0xFF) && ch !== 0xEA) {
+            return String.fromCharCode(ch - 0x20) + str.substring(1);
+        }
         return str[0].toUpperCase() + str.substring(1);
     }
 
