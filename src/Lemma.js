@@ -226,6 +226,14 @@ function validateCreateLemma(o) {
         return 'No parameters specified.';
     }
 
+    // A non-object (a number, a boolean, a string, ...) is rejected
+    // up front: the checks below read o[field] properties, and some
+    // engines (Espruino) throw when a property is accessed on a
+    // Boolean or Number primitive.
+    if (typeof o !== 'object') {
+        return 'A text is required.';
+    }
+
     for (let fieldName of [
         'pluraleTantum',
         'indeclinable', 'animate',
