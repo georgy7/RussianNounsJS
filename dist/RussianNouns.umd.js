@@ -232,7 +232,8 @@ return n.isASurname()||-1===o.indexOf("ё")?s+"е":Ke(a,s,function(e){return e+"
 var i=function(){return"полминуты"!==t?"полу"+n.text().substring(3):n.text()}
 ;return"полпути"===t?tn(e,he(n,Q(i())+"ь"),r):t.endsWith("зни")||t.endsWith("сти")?nn(e,he(n,Q(i())+"ь"),r):un(e,he(n,Q(i())+("ни"===K(t,2)?"я":"а")),r)
 }var Wn=U("аиыья");function wn(e){if(e.startsWith("пол")&&P(Wn,Z(e))&&"л"!==e[3]&&D(e)>=2){
-var n=e.substring(3),r=n.search(/[а-яё]/);return r>=0&&P(V,n[r])}return!1}function _n(e,n,r){if(2===r){
+var n=e.substring(3),r=function(e,n){for(var r=0;r<e.length;r++)if(n(e.charCodeAt(r)))return r;return-1}(n,function(e){
+return e>=w&&e<w+32||e===O});return r>=0&&P(V,n[r])}return!1}function _n(e,n,r){if(2===r){
 var t=n.text(),i=n.lower(),u=qe(n,i),a=Q(t),s=wn(i)&&i.endsWith("я")||On(i)
 ;return"й"===Z(i)?Y(a)+"ю":s?Y(u)+"ю":$e(i)?Y(Q(a))+"ку":Y(u)+"у"}if(1===r)return bn(e,n,6)}function On(e){
 return"ь"===Z(e)&&!e.endsWith("господь")||ne("её",Z(e))&&!re(e,["це","же"])}for(var Cn=l(l(l({},2,{all:{

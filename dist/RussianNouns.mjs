@@ -190,8 +190,9 @@ return t.isASurname()||-1===o.indexOf("ё")?c+"е":Be(u,c,e=>e+"е")}}function E
 const s=()=>"полминуты"!==r?"полу"+t.text().substring(3):t.text();if("полпути"===r){return Ke(e,re(t,B(s())+"ь"),n)}
 if(r.endsWith("зни")||r.endsWith("сти")){return Xe(e,re(t,B(s())+"ь"),n)}
 return Qe(e,re(t,B(s())+("ни"===q(r,2)?"я":"а")),n)}const St=x("аиыья");function gt(e){
-if(e.startsWith("пол")&&N(St,H(e))&&"л"!==e[3]&&U(e)>=2){let t=e.substring(3),n=t.search(/[а-яё]/)
-;return n>=0&&N(y,t[n])}return!1}function pt(e,t,n){if(2===n){const e=t.text(),n=t.lower();let r=Ve(t,n),s=B(e)
+if(e.startsWith("пол")&&N(St,H(e))&&"л"!==e[3]&&U(e)>=2){let t=e.substring(3),n=function(e,t){
+for(let n=0;n<e.length;n++)if(t(e.charCodeAt(n)))return n;return-1}(t,e=>e>=g&&e<g+32||e===W);return n>=0&&N(y,t[n])}
+return!1}function pt(e,t,n){if(2===n){const e=t.text(),n=t.lower();let r=Ve(t,n),s=B(e)
 ;const i=gt(n)&&n.endsWith("я")||Wt(n);return"й"===H(n)?D(s)+"ю":i?D(r)+"ю":qe(n)?D(B(s))+"ку":D(r)+"у"}
 if(1===n)return dt(e,t,6)}function Wt(e){return"ь"===H(e)&&!e.endsWith("господь")||G("её",H(e))&&!X(e,["це","же"])}
 const At={[c]:{all:{болгарин:["болгары"],господин:["господа"],дядя:["дяди","дядья"],зуб:["зубы","зубья"],
