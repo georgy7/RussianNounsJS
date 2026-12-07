@@ -574,14 +574,28 @@ if (typeof RussianNouns === "undefined") {
         // by the same table logic the library uses (Cyrillic is
         // contiguous in CP1251, case diff 0x20, except ё/Ё).
         var ch = str.charCodeAt(0);
-        if (ch === 0xFE) {
-            return String.fromCharCode(0xEA) + str.substring(1); // ё -> Ё
+        if (ch === 0xB8) {
+            return String.fromCharCode(0xA8) + str.substring(1); // ё -> Ё
         }
-        if ((ch >= 0xE0 && ch <= 0xFF) && ch !== 0xEA) {
+        if (ch >= 0xE0 && ch <= 0xFF) {
             return String.fromCharCode(ch - 0x20) + str.substring(1);
+        }
+        if ((ch === 0xA8) || (ch >= 0xC0 && ch <= 0xDF)) {  // Uppercase Cyrillic
+            return str;
         }
         return str[0].toUpperCase() + str.substring(1);
     }
+
+    assertEquals(cap('ёж'), 'Ёж');
+    assertEquals(cap('язь'), 'Язь');
+    assertEquals(cap('арбуз'), 'Арбуз');
+
+    assertEquals(cap('Ёж'), 'Ёж');
+    assertEquals(cap('Язь'), 'Язь');
+    assertEquals(cap('Арбуз'), 'Арбуз');
+
+    assertEquals(cap('latin'), 'Latin');
+    assertEquals(cap('Latin'), 'Latin');
 
     console.log('Winter Evening (fragment) by Alexander Sergeyevich Pushkin');
 
