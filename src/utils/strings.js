@@ -19,7 +19,11 @@ export function last(str) {
 }
 
 export function charFromEnd(str, n) {
-    return str[str.length - n] || '';
+    // Guard the index: `str[negative]` does not throw in V8 (it returns
+    // undefined), but it throws on Espruino ('Field or method ... can't
+    // create it on String').
+    const i = str.length - n;
+    return (i >= 0) ? str[i] : '';
 }
 
 /**
