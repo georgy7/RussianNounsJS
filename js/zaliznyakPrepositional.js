@@ -32,23 +32,23 @@
  *            (indeclinable -> the form is the lemma itself).
  *     'i'    the prepositional form ends in -и. No headword spelled -ье
  *            has type 7a in the dictionary (7a words are spelled -ие,
- *            e.g. управле́ние: (об) управлениИ); the only -ье words with
- *            a prepositional -и are за́бытье and полуза́бытье (see below).
+ *            e.g. управление: (об) управлениИ); the only -ье words with
+ *            a prepositional -и are забытье and полузабытье (see below).
  *     'both' both -е and -и prepositional forms are attested. Currently
  *            unused, kept for completeness.
- * - за́бытье and полуза́бытье are marked 'i': the normative prepositional
- *   form is -и ("о забыти́"), confirmed by cross-checking against several
+ * - забытье and полузабытье are marked 'i': the normative prepositional
+ *   form is -и ("о забыти"), confirmed by cross-checking against several
  *   reference dictionaries, including the Lopatin-Ivanova stress
- *   dictionary ("забытьё, —я́, предл. в забыти́"). Zaliznyak's dictionary
+ *   dictionary ("забытьё, —я, предл. в забыти"). Zaliznyak's dictionary
  *   attests the -е variant as well (the pair is noted under an explicit
  *   "П. ед." marker), which is treated here as non-normative.
  * - The prepositional form used here is the first prepositional case
- *   (П1, with any preposition: о, в, на, при…; e.g. о бега́нье). The second
+ *   (П1, with any preposition: о, в, на, при…; e.g. о беганье). The second
  *   prepositional case (П2, the locative proper, answering "where?":
- *   в лесу́, на берегу́) is NOT used: for neuter nouns the dictionary does
+ *   в лесу, на берегу) is NOT used: for neuter nouns the dictionary does
  *   not mark a separate П2 form, and the only case-form annotation present
  *   in the -ье entries is the explicit "П. ед." (prepositional singular)
- *   note for the за́бытье pair above.
+ *   note for the забытье pair above.
  */
 
 (function (root, factory) {
@@ -63,7 +63,7 @@
     // Grouped by the dictionary's declension type.
     var groups = {
     // 6*a (373 words) — neuter -ье nouns (concrete actions/states and others);
-    //       the prepositional form is invariant -е (о бега́нье, в здоро́вье).
+    //       the prepositional form is invariant -е (о беганье, в здоровье).
         '6*a': {
             'агуканье': 'e', 'аиканье': 'e', 'аканье': 'e', 'атуканье': 'e', 'ауканье': 'e', 'аханье': 'e',
             'бабаханье': 'e', 'балаканье': 'e', 'барахтанье': 'e', 'баханье': 'e', 'баюканье': 'e', 'беганье': 'e',
@@ -130,10 +130,10 @@
             'ятовье': 'e',
         },
 
-    // 6*a② (20 words) — the same invariable -е prepositional form with a different
+    // 6*a-2 (20 words) — the same invariable -е prepositional form with a different
     //       plural pattern (-ья/-ьи). Includes headwords with a masculine sense and a
     //       neuter dependent form (подмастерье, полудурье).
-        '6*a②': {
+        '6*a-2': {
             'верховье': 'e', 'всполье': 'e', 'дреколье': 'e', 'колотье': 'e', 'низовье': 'e', 'обручье': 'e',
             'одонье': 'e', 'окосье': 'e', 'отребье': 'e', 'отрепье': 'e', 'охлопье': 'e', 'переносье': 'e',
             'платье': 'e', 'подмастерье': 'e', 'подполье': 'e', 'подстолье': 'e', 'полудурье': 'e', 'предустье': 'e',
@@ -146,8 +146,8 @@
         },
 
     // 6*b— (65 words) — the prepositional form is defective/avoided (the —
-    //       marker); the natural form is the invariant -е. Includes за́бытье and
-    //       полуза́бытье, whose normative prepositional form is instead -и
+    //       marker); the natural form is the invariant -е. Includes забытье and
+    //       полузабытье, whose normative prepositional form is instead -и
     //       (see the header note).
         '6*b—': {
             'бабье': 'e', 'батожье': 'e', 'белье': 'e', 'битье': 'e', 'бритье': 'e', 'былье': 'e',
@@ -168,8 +168,8 @@
             'копье': 'e', 'ружье': 'e', 'фоторужье': 'e',
         },
 
-    // 6*d② (1 word) — invariable -е prepositional form (жнивье).
-        '6*d②': {
+    // 6*d-2 (1 word) — invariable -е prepositional form (жнивье).
+        '6*d-2': {
             'жнивье': 'e',
         },
 
@@ -189,7 +189,7 @@
         },
 
     // unmarked (1 word) — no type marker in the dictionary (впросонье); the
-    //       prepositional form is the invariant -е ((в) впро́сонье).
+    //       prepositional form is the invariant -е ((в) впросонье).
         'unmarked': {
             'впросонье': 'e',
         },

@@ -66,6 +66,14 @@ python3 "$HERE/asciiIdentifiers.py" "$HERE/tests/espruinoCorpora.js" "$OUTDIR/es
 iconv -f UTF-8 -t CP1251 "$OUTDIR/espruinoCorpora.ascii.js" > "$cp1251test"
 python3 "$HERE/escape_nonsafe.py" "$cp1251test" "$escapedtest"
 
+# The Zaliznyak prepositional truth (UMD; sets the global
+# `zaliznyakPrepositional` here, because neither module nor self exist
+# in the interpreter). Same encoding pipeline as the test above.
+cp1251zal="$OUTDIR/zaliznyakPrepositional.cp1251.js"
+escapedzal="$OUTDIR/zaliznyakPrepositional.8bit.js"
+iconv -f UTF-8 -t CP1251 "$HERE/zaliznyakPrepositional.js" > "$cp1251zal"
+python3 "$HERE/escape_nonsafe.py" "$cp1251zal" "$escapedzal"
+
 # ---- the letters (the 30 Cyrillic letters, runTests.js order) ----
 STANDARD_LETTERS="а б в г д е ж з и й к л м н о п р с т у ф х ц ч ш щ ъ ы ь э ю я"
 
@@ -112,7 +120,7 @@ for letter in $LETTERS; do
         off=$((k * CHUNK))
         chunkfile="$OUTDIR/chunk_${letter}_$k.js"
         {
-            cat "$HERE/polyfills.js" "$HERE/testPolyfills.js" "$HERE/RN.js"
+            cat "$HERE/polyfills.js" "$HERE/testPolyfills.js" "$HERE/RN.js" "$escapedzal"
             printf 'var CORPORA_DATA = '
             cat "$dataraw"
             printf ';\nvar CORPORA_FREQ = '

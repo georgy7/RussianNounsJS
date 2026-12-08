@@ -9,8 +9,9 @@
  *   [var CORPORA_FREQ = <mostFrequent.json, raw CP1251 bytes>;]
  *   [var CORPORA_FILE / CORPORA_OFFSET / CORPORA_COUNT / CORPORA_ROWBASE / CORPORA_UPPER;]
  *   [this file]
- *   (plus the escaped zaliznyakPrepositional.js before this file when
- *    the Zaliznyak truth is enabled -- see runEspruinoCorpora.sh)
+ *   (the escaped zaliznyakPrepositional.js is included before this
+ *    file by runEspruinoCorpora.sh; it sets the global
+ *    `zaliznyakPrepositional`)
  *
  * The library is available as the global `RussianNouns`.
  *
@@ -28,11 +29,6 @@
  * are still decoded, because the incremental codes are stateful).
  *
  * Differences from the Node run (documented, expected):
- *   - the Zaliznyak prepositional truth module is not loaded here, so
- *     the corpus-only behavior applies: neuter -ье words whose
- *     prepositional form differs from the corpus in the final е/и
- *     count as errors here but are accepted by the Node run (about
- *     16 words in the full corpus);
  *   - words whose corpus entry has an empty plural nominative
  *     (casesPlural[0] = null) but filled-in other plural cases are
  *     skipped by the plural part of this port: the Node harness
@@ -197,6 +193,18 @@ var CASE_ABBR = ['им.п.', 'род.п.', 'дат.п.', 'вин.п.', 'твор
 var PCASE_ABBR = ['им.п.', 'род.п.', 'дат.п.', 'вин.п.', 'твор.п.', 'предл.п.'];
 
 // ---------------------------------------------------------------------------
+// Zaliznyak prepositional-case truth (the UMD module sets the global
+// `zaliznyakPrepositional`; runEspruinoCorpora.sh includes it in the
+// chunk files before this one)
+// ---------------------------------------------------------------------------
+var zaliznyakPrepositionalModule =
+    (typeof zaliznyakPrepositional !== 'undefined') ? zaliznyakPrepositional : null;
+
+function unYoString(s) {
+    return s.split('ё').join('е').split('Ё').join('Е');
+}
+
+// ---------------------------------------------------------------------------
 // Decoding (a port of testCore.js: extractPair / decodeIncremental /
 // knowThyself / Unpacker)
 // ---------------------------------------------------------------------------
@@ -350,6 +358,35 @@ function evaluateSingularCase(actual, expected, caseType, word, gender) {
     })();
 
     var isPrepOrLoc = (caseType === rn.Case.PREPOSITIONAL || caseType === rn.Case.LOCATIVE);
+
+    // Zaliznyak-based truth switch (a 1:1 port of the testCore branch):
+    // for the prepositional/locative case of neuter -ье words, when the
+    // corpus expects a single form and the forms differ only in the final
+    // е/и (ё-insensitive), the prepositional form marked by Zaliznyak's
+    // dictionary is the source of truth: matching it is 'ok', deviating
+    // from it is a warning. (substring instead of str[i]: the latter is
+    // broken in Espruino 2v29 on built-up strings.)
+    if (isPrepOrLoc && gender === GENDER_N &&
+        unYoString(word).endsWith('ье') &&
+        sameCount && actual.length === 1 && expected.length === 1) {
+        var exp = unYoString(expected[0]);
+        var act = unYoString(actual[0]);
+        var eLast = exp.substring(exp.length - 1);
+        var aLast = act.substring(act.length - 1);
+        if ((eLast === 'е' || eLast === 'и') &&
+            (aLast === 'е' || aLast === 'и') &&
+            exp.substring(0, exp.length - 1) === act.substring(0, act.length - 1)) {
+            var actVerdict = (aLast === 'е') ? 'e' : 'i';
+            var ending = zaliznyakPrepositionalModule ?
+                zaliznyakPrepositionalModule.getEnding(word) : null;
+            if (ending === 'both' || ending === actVerdict) {
+                return { ok: true, failure: false, warning: false, failureOrWarning: false };
+            }
+            if (ending !== null) {
+                return { ok: false, failure: false, warning: true, failureOrWarning: true };
+            }
+        }
+    }
 
     var ok, failure, warning;
     if ((everyExpectedIsInActual && sameCount) ||

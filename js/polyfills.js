@@ -63,3 +63,15 @@ if ((typeof Uint8ClampedArray !== 'undefined') && !Uint8ClampedArray.from) {
     }
 }
 
+if (typeof String.prototype.replaceAll !== 'function') {
+    // Espruino 2v29 has no String.prototype.replaceAll. Every use in this
+    // codebase replaces a plain substring; implement it via split/join
+    // (a RegExp search value is rejected rather than half-supported).
+    String.prototype.replaceAll = function (search, replace) {
+        if (search instanceof RegExp) {
+            throw new Error('replaceAll with a RegExp search value is not supported');
+        }
+        return this.split(String(search)).join(String(replace));
+    };
+}
+
