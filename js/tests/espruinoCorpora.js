@@ -5,9 +5,9 @@
  * This file is the final part of the combined program built by
  * runEspruinoCorpora.sh:
  *   [polyfills.js][testPolyfills.js][RN.js]
- *   [var CORPORA_DATA = <the letter's JSON, raw CP1251 bytes>;]
+ *   [var CORPORA_PRE = <the chunk's words, pre-decoded JSON, CP1251>;]
  *   [var CORPORA_FREQ = <mostFrequent.json, raw CP1251 bytes>;]
- *   [var CORPORA_FILE / CORPORA_OFFSET / CORPORA_COUNT / CORPORA_ROWBASE / CORPORA_UPPER;]
+ *   [var CORPORA_FILE / CORPORA_OFFSET / CORPORA_ROWBASE / CORPORA_UPPER;]
  *   [this file]
  *   (the escaped zaliznyakPrepositional.js is included before this
  *    file by runEspruinoCorpora.sh; it sets the global
@@ -15,18 +15,21 @@
  *
  * The library is available as the global `RussianNouns`.
  *
- * Data: one of the opencorpora-testing/nouns_<letter>.json files. The
- * `dict` array is delta-encoded (knowThyself) and every word's
- * `cases` / `casesPlural` entries are incremental codes decoded against
- * a running base string (one decoder state per gender array) — the same
- * format the Node suite consumes.
+ * Data: the opencorpora-testing/nouns_<letter>.json files are decoded
+ * ahead of time by runEspruinoCorpora.sh (the same delta/incremental
+ * scheme the Node suite uses, but done in Python once per letter at
+ * chunk-prep time) into a flat array of {w, gm, g, c, p} objects in
+ * the virtual m+f+n+c+p order. `gm` is the source array key
+ * ('m'/'f'/'n'/'c'/'p') and is the word's gender, exactly like the
+ * Node run (which iterates the m/f/n/c/p arrays). A chunk file carries
+ * only its own words, which makes every chunk self-contained: no
+ * stateful decoding inside the interpreter, smaller chunk files
+ * (faster startup, less exposure to the interpreter's
+ * memory-corruption bug), and cheap retries.
  *
- * Chunking: the whole corpus is 129k words (~1 hour of interpreter
- * time), so runEspruinoCorpora.sh splits every letter into chunks of
- * CORPORA_COUNT words and runs each chunk in its own interpreter
- * process (the words [CORPORA_OFFSET, CORPORA_OFFSET + CORPORA_COUNT)
- * of the virtual m+f+n+c+p sequence are processed; all preceding words
- * are still decoded, because the incremental codes are stateful).
+ * Chunking: the whole corpus is 129k words, so runEspruinoCorpora.sh
+ * splits the letter's word sequence into chunks of CHUNK words and
+ * runs each chunk in its own interpreter process.
  *
  * Differences from the Node run (documented, expected):
  *   - words whose corpus entry has an empty plural nominative
@@ -37,11 +40,11 @@
  *     none) and reports false errors for them (4 words in the full
  *     corpus: корей, раба, супруг, супруга);
  *   - the Espruino 2v29 interpreter has a memory-corruption bug that
- *     appears after long work in one process (a few percent of words
- *     may get corrupted plural forms in a full run, e.g. "бубнов"
- *     -> "буов"). Keep CHUNK small (150 is a good default for the
- *     current corpus); the affected words are still visible in the
- *     CORPORA_ERR lines, which makes the run auditable.
+ *     appears after long work in one process (a small fraction of a
+ *     percent of words may get corrupted forms in a full run, e.g.
+ *     "бубнов" -> "буов"). Keep CHUNK modest; the affected words are
+ *     still visible in the CORPORA_ERR lines, which makes the run
+ *     auditable, and the self-contained chunks make a retry cheap.
  *   - the console re-encodes high bytes as UTF-8 pairs when writing
  *     the .out files (decode them accordingly when parsing).
  *
@@ -203,72 +206,6 @@ var zaliznyakPrepositionalModule =
 function unYoString(s) {
     return s.split('ё').join('е').split('Ё').join('Е');
 }
-
-// ---------------------------------------------------------------------------
-// Decoding (a port of testCore.js: extractPair / decodeIncremental /
-// knowThyself / Unpacker)
-// ---------------------------------------------------------------------------
-
-function extractPair(code) {
-    if ((code & 0b100) === 0) {
-        return [code >> 3, code & 0b11];
-    }
-    return [code >> 7, ((code >> 1) & 0b111100) | (code & 0b11)];
-}
-
-function decodeIncremental(code, baseString, dictionary) {
-    var pair = extractPair(code);
-    var common = baseString.length - pair[1];
-    return baseString.substring(0, common) + dictionary[pair[0]];
-}
-
-function knowThyself(mixedArray) {
-    var known = [];
-    for (var i = 0; i < mixedArray.length; i++) {
-        var v = mixedArray[i];
-        if (typeof v === 'number') {
-            v = decodeIncremental(v, known[i - 1], known);
-        }
-        known.push(v);
-    }
-    return known;
-}
-
-function Unpacker(dictionary) {
-    this._dict = dictionary;
-    this._baseString = '';
-}
-
-Unpacker.prototype.decode = function (num) {
-    this._baseString = decodeIncremental(num, this._baseString, this._dict);
-    return this._baseString;
-};
-
-Unpacker.prototype.decodeWordForm = function (inputValue) {
-    if (typeof inputValue === 'number') {
-        return [this.decode(inputValue)];
-    }
-    var result = [];
-    if (inputValue != null) {
-        for (var i = 0, len = inputValue.length; i < len; i++) {
-            result.push(this.decode(inputValue[i]));
-        }
-    }
-    return result;
-};
-
-Unpacker.prototype.unpackLemma = function (compressedLemma) {
-    var singular = [];
-    var plural = [];
-    for (var i = 0, len = compressedLemma.cases.length; i < len; i++) {
-        singular[i] = this.decodeWordForm(compressedLemma.cases[i]);
-    }
-    for (var j = 0, len2 = compressedLemma.casesPlural.length; j < len2; j++) {
-        var v = compressedLemma.casesPlural[j];
-        plural[j] = this.decodeWordForm(v);
-    }
-    return { cases: singular, casesPlural: plural };
-};
 
 // ---------------------------------------------------------------------------
 // Counters (the same set as testCore.createCounters, plus the ones this
@@ -590,57 +527,45 @@ function processWord(item, gender, word, expCases, expPlural, rowNumber, genderL
 }
 
 // ---------------------------------------------------------------------------
-// Driver: one Unpacker per gender array, a virtual m+f+n+c+p word
-// sequence, chunked by [CORPORA_OFFSET, CORPORA_OFFSET + CORPORA_COUNT)
+// Driver: the pre-decoded chunk (CORPORA_PRE, a flat array of
+// {w, gm, g, c, p} objects in the virtual m+f+n+c+p order of the
+// letter)
 // ---------------------------------------------------------------------------
 
-var dictionary = knowThyself(CORPORA_DATA.dict);
-
-var GENDER_MAP = [
-    { key: 'm', gender: GENDER_M },
-    { key: 'f', gender: GENDER_F },
-    { key: 'n', gender: GENDER_N },
-    { key: 'c', gender: GENDER_C },
-    { key: 'p', gender: null }
-];
-
-var total = 0;
-for (var gi = 0; gi < GENDER_MAP.length; gi++) {
-    total += CORPORA_DATA[GENDER_MAP[gi].key].length;
+// The gender comes from the source array key (m/f/n/c/p), exactly like
+// the Node run; the g markers only carry the flags (anim, Fixd, ...).
+function genderOf(gm) {
+    if (gm === 'm') return GENDER_M;
+    if (gm === 'f') return GENDER_F;
+    if (gm === 'n') return GENDER_N;
+    if (gm === 'c') return GENDER_C;
+    if (gm === 'p') return null;
+    throw new Error('unknown gender array key: ' + gm);
 }
 
-var offset = (typeof CORPORA_OFFSET === 'number') ? CORPORA_OFFSET : 0;
-var count = (typeof CORPORA_COUNT === 'number' && CORPORA_COUNT > 0) ? CORPORA_COUNT : total;
-var end = Math.min(total, offset + count);
+var total = CORPORA_PRE.length;
+var rowbase = (typeof CORPORA_ROWBASE === 'number') ? CORPORA_ROWBASE : 0;
+// CORPORA_OFFSET is the chunk's first word index within the letter
+// (the chunk file carries only its own words, so the row numbers must
+// be shifted by it to stay global over the letter, as in the Node run).
+var chunkOffset = (typeof CORPORA_OFFSET === 'number') ? CORPORA_OFFSET : 0;
 
-console.log('CORPORA_START ' + CORPORA_FILE + ' words=' + total + ' chunk=[' + offset + ',' + end + ')');
+console.log('CORPORA_START ' + CORPORA_FILE + ' words=' + total + ' chunk=[' + chunkOffset + ',' + (chunkOffset + total) + ')');
 
-var virtualIndex = 0;
 var processedInChunk = 0;
-for (var g2 = 0; g2 < GENDER_MAP.length; g2++) {
-    var key = GENDER_MAP[g2].key;
-    var gender = GENDER_MAP[g2].gender;
-    var data = CORPORA_DATA[key];
-    var unpacker = new Unpacker(dictionary);
+for (var i = 0; i < total; i++) {
+    var item = CORPORA_PRE[i];
+    var pluraleTantum = item.g.indexOf('Pltm') >= 0;
+    var word = pluraleTantum ? item.p[0][0] : item.c[0][0];
+    var gender = genderOf(item.gm);
+    var rowNumber = rowbase + chunkOffset + i + 1;
+    var genderLabel = (gender === null) ? '\x97' : gender;
+    processWord(item, gender, word, item.c, item.p, rowNumber, genderLabel);
+    processedInChunk++;
 
-    for (var i = 0; i < data.length; i++) {
-        var vi = virtualIndex + i;
-        if (vi >= end) break; // the rest of this and the later arrays are out of the chunk
-        var unpacked = unpacker.unpackLemma(data[i]);
-        if (vi < offset) continue; // decode-only (the codes are stateful)
-
-        var pluraleTantum = data[i].g.indexOf('Pltm') >= 0;
-        var word = pluraleTantum ? unpacked.casesPlural[0][0] : unpacked.cases[0][0];
-        var rowNumber = ((typeof CORPORA_ROWBASE === 'number') ? CORPORA_ROWBASE : 0) + vi + 1;
-        var genderLabel = (gender === null) ? '\x97' : gender;
-        processWord(data[i], gender, word, unpacked.cases, unpacked.casesPlural, rowNumber, genderLabel);
-        processedInChunk++;
-
-        if (processedInChunk % 500 === 0) {
-            console.log('CORPORA_PROGRESS ' + CORPORA_FILE + ' ' + processedInChunk + '/' + count);
-        }
+    if (processedInChunk % 500 === 0) {
+        console.log('CORPORA_PROGRESS ' + CORPORA_FILE + ' ' + processedInChunk + '/' + total);
     }
-    virtualIndex += data.length;
 }
 
 var singularPct = counters.totalWordsSingular > 0
