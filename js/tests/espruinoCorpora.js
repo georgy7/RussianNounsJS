@@ -6,8 +6,11 @@
  * runEspruinoCorpora.sh:
  *   [polyfills.js][testPolyfills.js][RN.js]
  *   [var CORPORA_DATA = <the letter's JSON, raw CP1251 bytes>;]
- *   [var CORPORA_FILE / CORPORA_OFFSET / CORPORA_COUNT;]
+ *   [var CORPORA_FREQ = <mostFrequent.json, raw CP1251 bytes>;]
+ *   [var CORPORA_FILE / CORPORA_OFFSET / CORPORA_COUNT / CORPORA_ROWBASE / CORPORA_UPPER;]
  *   [this file]
+ *   (plus the escaped zaliznyakPrepositional.js before this file when
+ *    the Zaliznyak truth is enabled -- see runEspruinoCorpora.sh)
  *
  * The library is available as the global `RussianNouns`.
  *
@@ -43,10 +46,19 @@
  *     -> "буов"). Keep CHUNK small (150 is a good default for the
  *     current corpus); the affected words are still visible in the
  *     CORPORA_ERR lines, which makes the run auditable.
- *   - no error/warning log files (the console lines CORPORA_ERR /
- *     CORPORA_WARN carry the per-form details instead).
  *   - the console re-encodes high bytes as UTF-8 pairs when writing
  *     the .out files (decode them accordingly when parsing).
+ *
+ * Logs: the run always collects the per-form error/warning details
+ * exactly like runTests.js --logs (the same block format and the same
+ * word ordering: the letters in the fixed order, m/f/n/c/p within a
+ * letter; CORPORA_ROWBASE is the number of words in the preceding
+ * letters) and prints them as CORPORA_LOG lines, high bytes escaped as
+ * \xNN (the console would re-encode raw high bytes). runEspruinoCorpora.sh
+ * turns the lines into espruino_all_errors.log /
+ * espruino_frequent_errors.log / espruino_all_warnings.log /
+ * espruino_frequent_warnings.log in the webdemo root - the same format
+ * and sorting as the Node logs, so the two can be diffed directly.
  *
  * 8-bit interpreter notes (Espruino, CP1251):
  *   - the native String.prototype.toLowerCase / toUpperCase are no-ops
@@ -130,6 +142,59 @@ function unYoAll(list) {
     }
     return r;
 }
+
+// ---------------------------------------------------------------------------
+// Log helpers (runTests.js --logs format; see the header)
+// ---------------------------------------------------------------------------
+
+// The lemma exactly as runTests.js writes it to the logs:
+// lowercased, ё -> е.
+function normLemma(w) {
+    return toLower8(w).split('ё').join('е');
+}
+
+// Escape high bytes and newlines for the CORPORA_LOG lines (the console
+// would re-encode a raw high byte into a UTF-8 pair of the Latin-1
+// value, and a real newline would split the line). The log text is
+// Cyrillic/ASCII, so it contains no backslashes that would need their
+// own escape.
+function escLog(s) {
+    var H = '0123456789abcdef';
+    var out = '';
+    for (var i = 0; i < s.length; i++) {
+        var ch = s.charCodeAt(i);
+        if (ch === 0x0a) {
+            out = out + '\\n';
+        } else if (ch < 0x80) {
+            out = out + s.substring(i, i + 1);
+        } else {
+            out = out + '\\x' + H.charAt(ch >> 4) + H.charAt(ch & 15);
+        }
+    }
+    return out;
+}
+
+// The most-frequent dictionary (mostFrequent.json, already normalized
+// exactly like the log lemmas) as a sorted array + binary search: the
+// polyfill Set is array-based and would make per-word has() O(n).
+var freqSorted = [];
+if (typeof CORPORA_FREQ !== 'undefined') {
+    freqSorted = CORPORA_FREQ.slice();
+    freqSorted.sort();
+}
+
+function freqHas(w) {
+    var lo = 0, hi = freqSorted.length - 1;
+    while (lo <= hi) {
+        var mid = (lo + hi) >> 1;
+        if (freqSorted[mid] === w) return true;
+        if (freqSorted[mid] < w) { lo = mid + 1; } else { hi = mid - 1; }
+    }
+    return false;
+}
+
+var CASE_ABBR = ['им.п.', 'род.п.', 'дат.п.', 'вин.п.', 'твор.п.', 'предл.п.', 'мест.п.'];
+var PCASE_ABBR = ['им.п.', 'род.п.', 'дат.п.', 'вин.п.', 'твор.п.', 'предл.п.'];
 
 // ---------------------------------------------------------------------------
 // Decoding (a port of testCore.js: extractPair / decodeIncremental /
@@ -343,14 +408,17 @@ function generateDeclensionForms(lemma, lemmaUpperCase, caseType) {
     return actual;
 }
 
-function processWord(item, gender, word, expCases, expPlural) {
+function processWord(item, gender, word, expCases, expPlural, rowNumber, genderLabel) {
     counters.totalWords++;
 
     var pluraleTantum = item.g.indexOf('Pltm') >= 0;
     var animate = item.g.indexOf('anim') >= 0;
     var fixed = item.g.indexOf('Fixd') >= 0;
+    var abbr = item.g.indexOf('Abbr') >= 0;
     var surname = item.g.indexOf('Surn') >= 0;
     var name = item.g.indexOf('Name') >= 0;
+    var declension = '';
+    var logEntries = [];
 
     var spec = {
         text: word, gender: gender, animate: animate,
@@ -362,6 +430,7 @@ function processWord(item, gender, word, expCases, expPlural) {
         counters.skipped++;
         return;
     }
+    try { declension = lemma.getDeclension(); } catch (e2) { /* -> \x97 */ }
     var doUpper = (typeof CORPORA_UPPER === 'undefined' || CORPORA_UPPER);
     var lemmaUpperCase = null;
     if (doUpper) {
@@ -390,10 +459,12 @@ function processWord(item, gender, word, expCases, expPlural) {
             if (evaluation.failure) {
                 counters.wrongCases++;
                 wordIsWrong = true;
+                logEntries.push({ k: 'E', p: 0, j: j, e: expected, a: actual });
                 console.log('CORPORA_ERR ' + CORPORA_FILE + ' ' + word + ' ' + c +
                     ' expected=[' + expected.join(',') + '] actual=[' + actual.join(',') + ']');
             } else if (evaluation.warning) {
                 wordHasWarning = true;
+                logEntries.push({ k: 'W', p: 0, j: j, e: expected, a: actual });
                 console.log('CORPORA_WARN ' + CORPORA_FILE + ' ' + word + ' ' + c +
                     ' expected=[' + expected.join(',') + '] actual=[' + actual.join(',') + ']');
             }
@@ -446,10 +517,12 @@ function processWord(item, gender, word, expCases, expPlural) {
             var plEvaluation = evaluatePluralCaseResult(actualForms, expectedPl, isNominative, pluraleTantum);
             if (plEvaluation.failure) {
                 wordIsWrong = true;
+                logEntries.push({ k: 'E', p: 1, j: k, e: expectedPl, a: actualForms });
                 console.log('CORPORA_ERR ' + CORPORA_FILE + ' ' + word + ' PL' + (k + 1) +
                     ' expected=[' + expectedPl.join(',') + '] actual=[' + actualForms.join(',') + ']');
             } else if (plEvaluation.warning) {
                 wordHasWarning = true;
+                logEntries.push({ k: 'W', p: 1, j: k, e: expectedPl, a: actualForms });
                 console.log('CORPORA_WARN ' + CORPORA_FILE + ' ' + word + ' PL' + (k + 1) +
                     ' expected=[' + expectedPl.join(',') + '] actual=[' + actualForms.join(',') + ']');
             }
@@ -460,6 +533,22 @@ function processWord(item, gender, word, expCases, expPlural) {
         counters.wrongWords++;
     } else if (wordHasWarning) {
         counters.warnOnlyWords++;
+    }
+
+    // ---- log block (runTests.js --logs format, see the header) ----
+    if (logEntries.length > 0) {
+        var freq = !abbr && freqHas(normLemma(word));
+        var header = normLemma(word) + ' | #' + rowNumber + ' | род: ' + genderLabel +
+            ' | склон: ' + (declension || '\x97') + ' | pltm=' + pluraleTantum +
+            ' fixd=' + fixed + ' anim=' + animate + ' freq=' + freq;
+        var lines = [header];
+        for (var li = 0; li < logEntries.length; li++) {
+            var le = logEntries[li];
+            lines.push('  ' + (le.p ? 'мн. ' : 'синг ') +
+                (le.p ? PCASE_ABBR : CASE_ABBR)[le.j] +
+                ': ожидал \xab' + le.e.join(', ') + '\xbb, получил \xab' + le.a.join(', ') + '\xbb [' + le.k + ']');
+        }
+        console.log('CORPORA_LOG ' + rowNumber + ' ' + escLog(lines.join('\n') + '\n\n'));
     }
 }
 
@@ -505,7 +594,9 @@ for (var g2 = 0; g2 < GENDER_MAP.length; g2++) {
 
         var pluraleTantum = data[i].g.indexOf('Pltm') >= 0;
         var word = pluraleTantum ? unpacked.casesPlural[0][0] : unpacked.cases[0][0];
-        processWord(data[i], gender, word, unpacked.cases, unpacked.casesPlural);
+        var rowNumber = ((typeof CORPORA_ROWBASE === 'number') ? CORPORA_ROWBASE : 0) + vi + 1;
+        var genderLabel = (gender === null) ? '\x97' : gender;
+        processWord(data[i], gender, word, unpacked.cases, unpacked.casesPlural, rowNumber, genderLabel);
         processedInChunk++;
 
         if (processedInChunk % 500 === 0) {
