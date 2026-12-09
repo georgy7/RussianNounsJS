@@ -75,7 +75,10 @@ const reYo = (str, lowerCaseString) => {
         lowerCaseString.lastIndexOf('е'),
         lowerCaseString.lastIndexOf('ё')
     );
-    const r = upperLike('ё', str[index]);
+    // str[index] -> substring: a char taken from str[i]/charAt on a high-byte
+    // string is "tainted" on Espruino (2v29) and corrupts the concat below;
+    // substring() results are clean (see Espruino_bug_report/min_repro.js).
+    const r = upperLike('ё', str.substring(index, index + 1));
     return str.substring(0, index) + r + str.substring(index + 1);
 };
 
@@ -116,7 +119,9 @@ function yeruOrI(engine, lemma, word, stem, lcStem, lcWord, stressedEnding, simp
     function softPatronymicForm2() {
         const part = simpleFirstPart;
         const index = toLowerCaseRu(part).indexOf('ье');
-        const r = upperLike('и', part[index]);
+        // substring, not part[index]: avoids the Espruino tainted-char
+        // corruption on the concat below (see min_repro.js).
+        const r = upperLike('и', part.substring(index, index + 1));
         return part.substring(0, index) + r + part.substring(index + 1);
     }
 

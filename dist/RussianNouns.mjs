@@ -30,7 +30,7 @@ if(0===e.length)return"";const t=e.charCodeAt(0)
 ;return t>=g&&t<=g+31?String.fromCharCode(t-32)+e.slice(1):t>=_&&t<=C?String.fromCharCode(t-O)+e.slice(1):e}
 function R(e,t){return e?t.map(v):t}function D(e){return e.replaceAll("ё","е").replaceAll("Ё","Е")}function F(e,t){
 return e.substring(0,e.length-t)}function q(e,t){return e.substring(e.length-t)}function B(e){return F(e,1)}
-function H(e){return J(e,1)}function J(e,t){const n=e.length-t;return n>=0?e[n]:""}function G(e,t){
+function H(e){return J(e,1)}function J(e,t){const n=e.length-t;return n>=0?e.substring(n,n+1):""}function G(e,t){
 return 1===t.length&&e.includes(t)}function X(e,t){return t.some(t=>e.endsWith(t))}
 const Y=new Set(["агидель","гизель","жизель","нинель","рахиль","рашель"]),K=new Set(["айхуа","арменуа","клаудиа"]),Q=new Set(["бова","кучерна"]),Z=new Set(["алия","асия","галия","зульфия","гульфия","альфия"]),$=new Set(["шенгелая"]),ee=new Set(["абдул","абдоль","аль","бен","белиц","бонч","вар","ван","гасан","корвин","кристо","книппер","мелик","монте","призван","спасо","шолом","тер","сухово","фон","дюссар","дюмон"])
 ;class te{constructor(e){e instanceof te?(this._txt=e._txt,this._lc=e._lc,this._hash=e._hash,
@@ -220,10 +220,10 @@ const At={[c]:{all:{болгарин:["болгары"],господин:["го�
 ;function jt(e){return"барин"===e}const Ut=He;function kt(e,t,n,r,s){
 const i=e.sd.hasStressedEndingPlural(t,Ut).map(e=>!e)
 ;return i.length?i.map(e=>e?1===r.replace(/[^её]/g,"").length?s(((e,t)=>{
-const n=Math.max(t.lastIndexOf("е"),t.lastIndexOf("ё")),r=L("ё",e[n]);return e.substring(0,n)+r+e.substring(n+1)
-})(n,r)):s(n):s(D(n))):[s(n)]}function Pt(e,t,n,r,s,i,u,c){
+const n=Math.max(t.lastIndexOf("е"),t.lastIndexOf("ё")),r=L("ё",e.substring(n,n+1))
+;return e.substring(0,n)+r+e.substring(n+1)})(n,r)):s(n):s(D(n))):[s(n)]}function Pt(e,t,n,r,s,i,u,c){
 const a=[],f=()=>(i.endsWith("евич")||i.endsWith("евна"))&&i.indexOf("ье")>=0;function o(){
-const e=c,t=V(e).indexOf("ье"),n=L("и",e[t]);return e.substring(0,t)+n+e.substring(t+1)}
+const e=c,t=V(e).indexOf("ье"),n=L("и",e.substring(t,t+1));return e.substring(0,t)+n+e.substring(t+1)}
 return N(me,H(s))||G("яйь",H(i))||X(i,["сосед"])?f()?(a.push(o()+"и"),
 a.push(c+"и")):a.push(...Be(u,c,e=>e+"и")):"ц"===H(i)?a.push(ze(n,t)+"цы"):f()?(a.push(o()+"ы"),
 a.push(c+"ы")):a.push(...Be(u,c,e=>e+"ы")),a}function Vt(e,t){

@@ -33,7 +33,7 @@ if(0===n.length)return"";var r=n.charCodeAt(0)
 ;return r>=S&&r<=S+31?String.fromCharCode(r-32)+n.slice(1):r>=b&&r<=w?String.fromCharCode(r-_)+n.slice(1):n}
 function z(n,r){return n?r.map(V):r}function R(n){return n.replaceAll("ё","е").replaceAll("Ё","Е")}function D(n,r){
 return n.substring(0,n.length-r)}function F(n,r){return n.substring(n.length-r)}function q(n){return D(n,1)}
-function B(n){return G(n,1)}function G(n,r){var e=n.length-r;return e>=0?n[e]:""}function H(n,r){
+function B(n){return G(n,1)}function G(n,r){var e=n.length-r;return e>=0?n.substring(e,e+1):""}function H(n,r){
 return 1===r.length&&n.includes(r)}function J(n,r){return r.some(function(r){return n.endsWith(r)})}
 var X=new Set(["агидель","гизель","жизель","нинель","рахиль","рашель"]),Y=new Set(["айхуа","арменуа","клаудиа"]),K=new Set(["бова","кучерна"]),Q=new Set(["алия","асия","галия","зульфия","гульфия","альфия"]),Z=new Set(["шенгелая"]),$=new Set(["абдул","абдоль","аль","бен","белиц","бонч","вар","ван","гасан","корвин","кристо","книппер","мелик","монте","призван","спасо","шолом","тер","сухово","фон","дюссар","дюмон"]),nn=function(){
 function n(r){r instanceof n?(this._txt=r._txt,this._lc=r._lc,this._hash=r._hash,
@@ -235,10 +235,10 @@ var Nr=Ir[yr];Wr.addInteger(U(Nr))}
 var xr=["зять","деверь","друг","брат","собрат","стул","брус","обод","полоз","струп","подмастерье","якорь","перо","шило"],Tr=new Set(["берег","бок","борт","век","вес","веер","вексель","вечер","глаз","голос","город","директор","доктор","дом","детдом","егерь","жемчуг","катер","колокол","концлагерь","корм","короб","кузов","купол","кучер","лес","луг","мастер","номер","пояс","провод","рог","сахар","снег","сорт","стог","счет","счёт","спецсчет","спецсчёт","субсчет","субсчёт","терем","том","холод","хутор","цвет","череп"]),Mr=pn(["округ","остров","отпуск","паспорт","парус","поезд","погреб","рукав","цех"]),jr=pn(["повар","юнкер"]),Ur=new Set(["адрес","договор","буфер","ворох","инспектор","инструктор","корпус","крейсер","орден","ордер","прожектор","пропуск","род","свитер","сектор","сервер","тенор","тон","трактор","тормоз","ветер","верх","китель","мех","хлеб","юнкер","ястреб"]),Lr=new Set(["бункер","вымпел","год","лекарь","образ","омут","писарь","пудель","токарь","тополь","шторм","штуцер"]),kr=["крюк","лист","лоскут","повод","прут","сук","учитель","флигель","штабель"],Pr=["клин","колос","ком","край","соболь"],Vr=["дерево","звено","крыло"],zr=["безделье","варенье","воскресенье","жалованье","запястье","застолье","затишье","здоровье","зелье","изголовье","новоселье","одночасье","печенье","платье","побережье","поголовье","подворье","подземелье","подполье","поместье","предплечье","раздумье","сиденье","средневековье","увечье","угодье","устье"],Rr=["воробей","муравей","ручей","соловей","улей","жеребей","ирей","репей","чирей"]
 ;function Dr(n){return"барин"===n}var Fr=Bn;function qr(n,r,e,t,i){
 var u=n.sd.hasStressedEndingPlural(r,Fr).map(function(n){return!n});return u.length?u.map(function(n){
-return n?1===t.replace(/[^её]/g,"").length?i((r=e,u=t,s=Math.max(u.lastIndexOf("е"),u.lastIndexOf("ё")),a=P("ё",r[s]),
-r.substring(0,s)+a+r.substring(s+1))):i(e):i(R(e));var r,u,s,a}):[i(e)]}function Br(n,r,e,t,i,u,s,a){
-var f=[],c=function(){return(u.endsWith("евич")||u.endsWith("евна"))&&u.indexOf("ье")>=0};function h(){
-var n=a,r=L(n).indexOf("ье"),e=P("и",n[r]);return n.substring(0,r)+e+n.substring(r+1)}
+return n?1===t.replace(/[^её]/g,"").length?i((r=e,u=t,s=Math.max(u.lastIndexOf("е"),u.lastIndexOf("ё")),
+a=P("ё",r.substring(s,s+1)),r.substring(0,s)+a+r.substring(s+1))):i(e):i(R(e));var r,u,s,a}):[i(e)]}
+function Br(n,r,e,t,i,u,s,a){var f=[],c=function(){return(u.endsWith("евич")||u.endsWith("евна"))&&u.indexOf("ье")>=0}
+;function h(){var n=a,r=L(n).indexOf("ье"),e=P("и",n.substring(r,r+1));return n.substring(0,r)+e+n.substring(r+1)}
 return O(mn,B(i))||H("яйь",B(u))||J(u,["сосед"])?c()?(f.push(h()+"и"),f.push(a+"и")):f.push.apply(f,qn(s,a,function(n){
 return n+"и"})):"ц"===B(u)?f.push(kn(e,r)+"цы"):c()?(f.push(h()+"ы"),f.push(a+"ы")):f.push.apply(f,qn(s,a,function(n){
 return n+"ы"})),f}function Gr(n,r){var e=r.text(),t=r.lower(),i=n.sd.hasStressedEndingPlural(r,Fr),u=Ln(r,t,i[0]),s=L(u)

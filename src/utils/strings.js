@@ -22,8 +22,14 @@ export function charFromEnd(str, n) {
     // Guard the index: `str[negative]` does not throw in V8 (it returns
     // undefined), but it throws on Espruino ('Field or method ... can't
     // create it on String').
+    //
+    // Extract via substring, NOT str[i]: on Espruino (2v29) a char
+    // obtained from str[i] or charAt() on a string containing bytes >=
+    // 0x80 is "tainted" — concatenating it into another string corrupts
+    // the result (the second operand's bytes get replaced with garbage).
+    // substring() results are clean. See Espruino_bug_report/min_repro.js.
     const i = str.length - n;
-    return (i >= 0) ? str[i] : '';
+    return (i >= 0) ? str.substring(i, i + 1) : '';
 }
 
 /**

@@ -58,7 +58,7 @@ if(0===e.length)return"";var n=e.charCodeAt(0)
 ;return n>=w&&n<=w+31?String.fromCharCode(n-32)+e.slice(1):n>=T&&n<=k?String.fromCharCode(n-j)+e.slice(1):e}
 function X(e,n){return e?n.map(J):n}function Y(e){return e.replaceAll("ё","е").replaceAll("Ё","Е")}function $(e,n){
 return e.substring(0,e.length-n)}function K(e,n){return e.substring(e.length-n)}function Q(e){return $(e,1)}
-function Z(e){return ee(e,1)}function ee(e,n){var r=e.length-n;return r>=0?e[r]:""}function ne(e,n){
+function Z(e){return ee(e,1)}function ee(e,n){var r=e.length-n;return r>=0?e.substring(r,r+1):""}function ne(e,n){
 return 1===n.length&&e.includes(n)}function re(e,n){return n.some(function(n){return e.endsWith(n)})}
 var te=new Set(["агидель","гизель","жизель","нинель","рахиль","рашель"]),ie=new Set(["айхуа","арменуа","клаудиа"]),ue=new Set(["бова","кучерна"]),ae=new Set(["алия","асия","галия","зульфия","гульфия","альфия"]),se=new Set(["шенгелая"]),fe=new Set(["абдул","абдоль","аль","бен","белиц","бонч","вар","ван","гасан","корвин","кристо","книппер","мелик","монте","призван","спасо","шолом","тер","сухово","фон","дюссар","дюмон"]),ce=function(){
 function e(n){f(this,e),n instanceof e?(this._txt=n._txt,this._lc=n._lc,this._hash=n._hash,
@@ -262,10 +262,10 @@ var Ln=Un[Pn];In.addInteger(q(Ln))}
 var Vn=["зять","деверь","друг","брат","собрат","стул","брус","обод","полоз","струп","подмастерье","якорь","перо","шило"],zn=new Set(["берег","бок","борт","век","вес","веер","вексель","вечер","глаз","голос","город","директор","доктор","дом","детдом","егерь","жемчуг","катер","колокол","концлагерь","корм","короб","кузов","купол","кучер","лес","луг","мастер","номер","пояс","провод","рог","сахар","снег","сорт","стог","счет","счёт","спецсчет","спецсчёт","субсчет","субсчёт","терем","том","холод","хутор","цвет","череп"]),Rn=_e(["округ","остров","отпуск","паспорт","парус","поезд","погреб","рукав","цех"]),Dn=_e(["повар","юнкер"]),Fn=new Set(["адрес","договор","буфер","ворох","инспектор","инструктор","корпус","крейсер","орден","ордер","прожектор","пропуск","род","свитер","сектор","сервер","тенор","тон","трактор","тормоз","ветер","верх","китель","мех","хлеб","юнкер","ястреб"]),qn=new Set(["бункер","вымпел","год","лекарь","образ","омут","писарь","пудель","токарь","тополь","шторм","штуцер"]),Bn=["крюк","лист","лоскут","повод","прут","сук","учитель","флигель","штабель"],Gn=["клин","колос","ком","край","соболь"],Hn=["дерево","звено","крыло"],Jn=["безделье","варенье","воскресенье","жалованье","запястье","застолье","затишье","здоровье","зелье","изголовье","новоселье","одночасье","печенье","платье","побережье","поголовье","подворье","подземелье","подполье","поместье","предплечье","раздумье","сиденье","средневековье","увечье","угодье","устье"],Xn=["воробей","муравей","ручей","соловей","улей","жеребей","ирей","репей","чирей"]
 ;function Yn(e){return"барин"===e}var $n=Qe;function Kn(e,n,r,t,i){
 var u=e.sd.hasStressedEndingPlural(n,$n).map(function(e){return!e});return u.length?u.map(function(e){
-return e?1===t.replace(/[^её]/g,"").length?i((n=r,u=t,a=Math.max(u.lastIndexOf("е"),u.lastIndexOf("ё")),s=H("ё",n[a]),
-n.substring(0,a)+s+n.substring(a+1))):i(r):i(Y(r));var n,u,a,s}):[i(r)]}function Qn(e,n,r,t,i,u,a,s){
-var f=[],c=function(){return(u.endsWith("евич")||u.endsWith("евна"))&&u.indexOf("ье")>=0};function o(){
-var e=s,n=B(e).indexOf("ье"),r=H("и",e[n]);return e.substring(0,n)+r+e.substring(n+1)}
+return e?1===t.replace(/[^её]/g,"").length?i((n=r,u=t,a=Math.max(u.lastIndexOf("е"),u.lastIndexOf("ё")),
+s=H("ё",n.substring(a,a+1)),n.substring(0,a)+s+n.substring(a+1))):i(r):i(Y(r));var n,u,a,s}):[i(r)]}
+function Qn(e,n,r,t,i,u,a,s){var f=[],c=function(){return(u.endsWith("евич")||u.endsWith("евна"))&&u.indexOf("ье")>=0}
+;function o(){var e=s,n=B(e).indexOf("ье"),r=H("и",e.substring(n,n+1));return e.substring(0,n)+r+e.substring(n+1)}
 return P(Ce,Z(i))||ne("яйь",Z(u))||re(u,["сосед"])?c()?(f.push(o()+"и"),
 f.push(s+"и")):f.push.apply(f,d(Ke(a,s,function(e){return e+"и"
 }))):"ц"===Z(u)?f.push(Be(r,n)+"цы"):c()?(f.push(o()+"ы"),f.push(s+"ы")):f.push.apply(f,d(Ke(a,s,function(e){
