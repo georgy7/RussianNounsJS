@@ -42,7 +42,20 @@ export function calculateHash(lowerCaseUnicodeString) {
     for (let ch of preparedString) {
 
         // Packing the five-bit letters.
-        const chCode = (ch.charCodeAt(0) - LOWERCASE_A) & 0x1F;
+        //
+        // For letters а-я the offset from LOWERCASE_A is identical in the
+        // Unicode and the byte-oriented (CP1251) modes, because the letters
+        // are dense in both encodings. For non-Cyrillic chars (e.g. the
+        // hyphen in "камер-паж") the raw distance from LOWERCASE_A differs
+        // between the modes, which would change the hash — and the
+        // precomputed static hash sets (settings/stressHashes.js) assume
+        // the Unicode-mode values. Anchoring the out-of-range offset at
+        // 0x410 (U+0410, "а") keeps the hash encoding-invariant without
+        // changing any existing (Unicode-mode) value.
+        const chCode = ((ch.charCodeAt(0) >= LOWERCASE_A) &&
+                (ch.charCodeAt(0) < (LOWERCASE_A + 0x20)))
+            ? ((ch.charCodeAt(0) - LOWERCASE_A) & 0x1F)
+            : ((ch.charCodeAt(0) - 0x410) & 0x1F);
         state |= chCode << readyBits;
         readyBits += 5;
 
