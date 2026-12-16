@@ -32,13 +32,6 @@
  * runs each chunk in its own interpreter process.
  *
  * Differences from the Node run (documented, expected):
- *   - words whose corpus entry has an empty plural nominative
- *     (casesPlural[0] = null) but filled-in other plural cases are
- *     skipped by the plural part of this port: the Node harness
- *     cannot decline them either (it declines the non-nominative
- *     plural cases from the plural nominative, of which there is
- *     none) and reports false errors for them (4 words in the full
- *     corpus: корей, раба, супруг, супруга);
  *   - the Espruino 2v29 interpreter has a memory-corruption bug that
  *     appears after long work in one process (a small fraction of a
  *     percent of words may get corrupted forms in a full run, e.g.
@@ -451,9 +444,20 @@ function processWord(item, gender, word, expCases, expPlural, rowNumber, genderL
     }
 
     // ---- plural ----
-    if (expPlural.length > 0 && expPlural[0] && expPlural[0].length > 0) {
+    // The same gate as testCore.processPluralForms: check the plural
+    // whenever the corpus carries plural data at all (expPlural.length
+    // > 0). When the plural nominative itself is empty but the other
+    // cases are filled in (4 words in the full corpus: супруг,
+    // супруга, корея, раба), the library cannot build the forms (it
+    // declines them from the plural nominative, of which there is
+    // none), so the actual list stays [] and each filled-in corpus
+    // case fails with "получил «»" - exactly as in the Node run.
+    if (expPlural.length > 0) {
         var nominativeSimple, nominativeUpper;
-        if (pluraleTantum) {
+        if (!expPlural[0] || expPlural[0].length === 0) {
+            nominativeSimple = [];
+            nominativeUpper = [];
+        } else if (pluraleTantum) {
             nominativeSimple = expPlural[0];
             nominativeUpper = doUpper ? expPlural[0].map(upperAll8) : nominativeSimple;
         } else {
