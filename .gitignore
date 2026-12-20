@@ -18,5 +18,9 @@ RN.js
 *.CP1251.js
 *.8bit.js
 js/.espruino-test/
+js/.engine-test/
 js/__pycache__/
 espruino_*.log
+duk_*.log
+qjs_*.log
+mujs_*.log

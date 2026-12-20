@@ -59,6 +59,39 @@
 «независимость от регистра» на Espruino покрывается fuzz-тестами. Запуск по
 отдельным буквам: `./js/runEspruinoCorpora.sh я`.
 
+### Тесты на движках Duktape / QuickJS / MuJS
+
+`./js/runEngines.sh <duk|qjs|mujs|all> [буква ...]` прогоняет тот же корпус
+OpenCorpora на «хостовых» JS-движках: Duktape (`duk`), QuickJS (`qjs`),
+MuJS (`mujs`) — интерпретаторах со строками Unicode, без 8-битных
+особенностей Espruino. Библиотека работает в каждом движке с одним
+небольшим ES5-полифиллом `js/polyfills.js` (без core-js): Map/Set,
+Object.freeze/fromEntries/values, Array.prototype.includes,
+String.prototype.includes/startsWith/endsWith/replaceAll и замена
+Uint8ClampedArray для Bloom-фильтра.
+
+Порядок быстрой проверки новой версии библиотеки:
+
+    (библиотека) npm run build
+    (webdemo)    cp dist/RussianNouns.* js/dist/
+                 node js/runTests.js --logs   # свежая базовая линия Node
+                 ./js/runEngines.sh all       # duk + qjs + mujs
+
+Каждый движок пишет свои построчные логи `<engine>_all_errors.log`,
+`<engine>_frequent_errors.log`, `<engine>_all_warnings.log`,
+`<engine>_frequent_warnings.log` (формат и сортировка — как у Node), а в
+конце прогона набор слов с ошибками автоматически сравнивается с базовой
+линией Node (`all_errors.log`): `RESULT: PASS` — наборы слов и построчные
+блоки совпадают. Если базовая линия старше `js/dist`, прогон считается
+несовпавшим до её обновления (`node js/runTests.js --logs`).
+
+Особенности сборки тестовых файлов (`js/buildEngineLetter.py`): данные буквы
+упаковываются в IIFE-чанки по ~1500 слов, потому что компилятор Duktape
+принимает не более ~65536 констант на функцию (`RangeError: const limit`),
+а компилятор MuJS зацикливает 16-битное смещение прыжка на большом
+toplevel-коде (`jump address integer overflow`). Полный прогон всех трёх
+движков занимает порядка десяти минут.
+
 ### 1.1. Сравнение с библиотекой Petrovich
 
 Семейство библиотек [Petrovich](https://github.com/petrovich/)

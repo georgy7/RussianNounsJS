@@ -89,7 +89,7 @@ def main():
     if len(sys.argv) != 6:
         print(__doc__)
         sys.exit(1)
-    src, chunk_size, outdir, prefix, rowbase = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4], int(sys.argv[5])
+    src, chunk_size, outdir, prefix, rowbase = sys.argv[1], max(1, int(sys.argv[2])), sys.argv[3], sys.argv[4], int(sys.argv[5])
     items = decode_letter(src)
     n = (len(items) + chunk_size - 1) // chunk_size or 1
     for k in range(n):
