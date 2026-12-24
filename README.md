@@ -246,6 +246,7 @@ This library does not prevent you from misusing [singularia tantum](https://en.w
 - [Russian grammar — Wikipedia](http://en.wikipedia.org/wiki/Russian_grammar)
 - [OpenCorpora](http://opencorpora.org/)
 - [Russian National Corpus](https://ruscorpora.ru/)
+- [petrovich-eval](https://github.com/petrovich/petrovich-eval)
 - К семантике русского локатива ("второго предложного" падежа) - Плунгян В. А., Семиотика и информатика. - Вып. 37. - М., 2002. - С. 229-254
 
 
