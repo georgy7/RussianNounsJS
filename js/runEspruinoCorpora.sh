@@ -48,7 +48,7 @@ CHUNK="${CHUNK:-1000}"
 JOBS="${JOBS:-$(nproc 2>/dev/null || echo 2)}"
 # TIMEOUT bounds each chunk's interpreter call (a 1000-word chunk takes
 # about 25-40s; raise it proportionally if you increase CHUNK a lot).
-TIMEOUT="${TIMEOUT:-180}"
+TIMEOUT="${TIMEOUT:-480}"
 # UPPER=off (default) skips the upper-case lemma pass: with UPPER=on the
 # Espruino 2v29 string-corruption bug trips in long runs (the upper-case
 # processing doubles the per-word engine work, including the library's

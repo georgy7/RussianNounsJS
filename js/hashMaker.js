@@ -13,12 +13,14 @@ function getHash(unicodeString) {
     // и намного лучше жмутся.
 
     function toBits(ch) {
-        const chCode = (ch.charCodeAt(0) - 1072) & 0x1F;
+        const chCodeOffset = ch.charCodeAt(0) - 'а'.charCodeAt(0);
+        const chCode = (chCodeOffset >= 0 && chCodeOffset < 0x20) ? chCodeOffset & 0x1F : 0;
         const bits = chCode.toString(2);
         return '0'.repeat(5 - bits.length) + bits;
     }
 
-    // Биты я наполняю справа налево, потому что так числа растут медленнее.
+    // Биты я наполняю справа налево (от младших битов к старшим),
+    // потому что так числа растут медленнее, т.к. нули оказываются незначащими.
     // Допустим, для строки 'яяяя', если заполнять справа налево,
     // получится ['00001111', '11111111', '11111111'], т.е. [15, 255, 255].
     // Если бы я наполнял слева направо, получилось бы
