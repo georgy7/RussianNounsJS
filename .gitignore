@@ -4,3 +4,4 @@ nbproject/
 node_modules/
 js/
 opencorpora-testing/
+__pycache__/
