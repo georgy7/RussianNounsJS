@@ -5,3 +5,4 @@ node_modules/
 js/
 opencorpora-testing/
 __pycache__/
+src/**/_*.js

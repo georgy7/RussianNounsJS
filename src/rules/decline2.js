@@ -1,4 +1,4 @@
-import { getNounStem, sibilantVelarLetters } from "./common.js";
+import { getNounStem, sibilantVelarLetters } from "./_common.js";
 import { FEM, COM } from "../Gender.js";
 import { getIntGender } from "../Lemma.js";
 import { bincludes, vowels, vowelCount } from "../utils/alphabet.js";

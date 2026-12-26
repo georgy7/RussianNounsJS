@@ -102,6 +102,23 @@ if (typeof Map !== 'function') {
     });
 }
 
+// Uint8Array - the build-time prepacked suffix-trie data (and the
+// run-time trie builder in the tests) is a byte array; MuJS has no
+// typed arrays at all, so a read-only stand-in is enough (the tries
+// are never written to after creation).
+if (typeof Uint8Array !== 'function') {
+    var Uint8Array = function (source) {
+        if (typeof source === 'number') {
+            this.length = source;
+            return;
+        }
+        this.length = source.length;
+        for (var i = 0; i < source.length; i++) {
+            this[i] = source[i] & 255;
+        }
+    };
+}
+
 // Uint8ClampedArray - the library's Bloom filter uses only
 // new Uint8ClampedArray(length), numeric index access and
 // Uint8ClampedArray.from for cloning.
@@ -187,5 +204,24 @@ if (typeof String.prototype.endsWith !== 'function') {
         var L = this.length;
         var end = (len === undefined) ? L : Math.min(len, L);
         return this.substring(end - search.length, end) === search;
+    };
+}
+// Math.clz32 is ES6, missing in muJS; a branchy leading-zero count
+// (no tables) is enough for the trie descent.
+if (typeof Math.clz32 !== 'function') {
+    Math.clz32 = function (x) {
+        x = x >>> 0;
+        if (x === 0) return 32;
+        var n = 0;
+
+        // mask tests instead of comparisons: the shifted value may
+        // wrap into a negative int32, which breaks <= against a
+        // positive literal
+        if ((x & 0xFFFF0000) === 0) { n += 16; x <<= 16; }
+        if ((x & 0xFF000000) === 0) { n += 8; x <<= 8; }
+        if ((x & 0xF0000000) === 0) { n += 4; x <<= 4; }
+        if ((x & 0xC0000000) === 0) { n += 2; x <<= 2; }
+        if ((x & 0x80000000) === 0) { n += 1; }
+        return n;
     };
 }

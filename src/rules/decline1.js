@@ -1,9 +1,9 @@
 import { FEM, MASC, NEU, COM } from "../Gender.js";
-import { getNounStem, isMobileOWord, ogoEndings, ogoEndings2, ogoEndings3, egoEndings, cStem, stemsByStress } from "./common.js";
+import { getNounStem, isMobileOWord, ogoEndings, ogoEndings2, ogoEndings3, egoEndings, cStem, stemsByStress } from "./_common.js";
 import { decline0 } from "./decline0.js";
 import { decline2 } from "./decline2.js";
 import { decline3 } from "./decline3.js";
-import { surnameType1 } from "./names.js";
+import { surnameType1 } from "./_names.js";
 import { createReversedTrie, endsWithSuffix } from "../utils/trie.js";
 import { BloomFilter } from "../utils/bloom.js";
 import { calculateHash } from "../utils/hash.js";
@@ -16,7 +16,7 @@ import { uFormWords } from "../settings/uForm.js";
 import {
     prepositionalEWords,
     prepositionalESuffixes
-} from "../settings/prepositionalESuffixes.js";
+} from "../settings/_prepositionalESuffixes.js";
 import { extractDeclensionType, LDT_PREP, LDT_U } from "../LocativeForm.js";
 import { fastClone, getIntGender } from "../Lemma.js";
 

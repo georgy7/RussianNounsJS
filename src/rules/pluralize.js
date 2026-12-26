@@ -15,8 +15,8 @@
 
 import { FEM, MASC, NEU, COM } from '../Gender.js';
 import { getIntGender } from '../Lemma.js';
-import { getNounStem, isMobileOWord, egoEndings, egoSoftMasc, cStem, stemsByStress, sibilantVelarLetters } from './common.js';
-import { softD1, isAdjectiveLike } from './decline1.js';
+import { getNounStem, isMobileOWord, egoEndings, egoSoftMasc, cStem, stemsByStress, sibilantVelarLetters } from './_common.js';
+import { softD1, isAdjectiveLike } from './_decline1.js';
 import { specialD3 } from './decline3.js';
 import { createReversedTrie, endsWithSuffix } from '../utils/trie.js';
 import { unique } from '../utils/lists.js';
@@ -53,7 +53,7 @@ import {
     isTransportSudno,
     isYonokFamily,
     isShchupaltsye
-} from '../settings/pluralizeConfig.js';
+} from '../settings/_pluralizeConfig.js';
 
 const NOMINATIVE = NOM;
 

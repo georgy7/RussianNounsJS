@@ -1,7 +1,7 @@
 import { FEM, MASC, NEU, COM } from "../Gender.js";
 import { getIntGender } from "../Lemma.js";
-import { getNounStem0, egoSoftPlural } from "./common.js";
-import { surnameType1Plural } from "./names.js";
+import { getNounStem0, egoSoftPlural } from "./_common.js";
+import { surnameType1 } from "./_names.js";
 import { NOM } from "../caseNumbers.js";
 import { createReversedTrie, endsWithSuffix } from "../utils/trie.js";
 import { bincludes, lcBit, vowels, consonantsExceptJ, LOWERCASE_A, UPPERCASE_A, letterMask } from "../utils/alphabet.js";
@@ -47,7 +47,7 @@ import {
     isGrozdia,
     isMessii,
     isChaKleFamily,
-} from '../settings/declinePluralConfig.js';
+} from '../settings/_declinePluralConfig.js';
 
 // --- Module-level constants (hoisted from per-call allocation) ---
 
@@ -118,7 +118,8 @@ export function declinePlural(engine, lemma, caseNumber, plural) {
     const stem = lcPlural.endsWith('цы') ? init(plural) : getNounStem0(plural, lcPlural);
 
     const isSurnameType1 =
-        endsWithSuffix(lcPlural, surnameType1Plural) &&
+        lcPlural.endsWith('ы') &&
+        endsWithSuffix(lcPlural.slice(0, -1), surnameType1) &&
         (lemma.isASurname() || (gender === COM)) &&
         !endsWithSuffix(lcPlural, EXPLICIT_ZERO_SURNAMES_TREE);
 

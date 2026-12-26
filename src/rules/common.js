@@ -51,9 +51,17 @@ export const egoSoftMasc = [
     'бульдожий', 'кабарожий', 'медвежий', 'носорожий', 'миножий'
 ];
 
-export const egoSoftMascTree = createReversedTrie(egoSoftMasc);
+// The pre-built plural forms are inlined literals (drop the last two
+// letters, add "ьи"): the prebuild step packs only literal arrays.
+export const egoSoftMascTree = createReversedTrie([
+    'божий', 'ажий', 'яжий', 'ужий', 'южий',
+    'бульдожий', 'кабарожий', 'медвежий', 'носорожий', 'миножий'
+]);
 
-export const egoSoftPlural = createReversedTrie(egoSoftMasc.map(x => dropLast(x, 2) + 'ьи'));
+export const egoSoftPlural = createReversedTrie([
+    'божьи', 'ажьи', 'яжьи', 'ужьи', 'южьи',
+    'бульдожьи', 'кабарожьи', 'медвежьи', 'носорожьи', 'миножьи'
+]);
 
 // Stemmer data
 const mobileVowelWords = new Set(['бубен', 'бугор',

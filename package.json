@@ -14,8 +14,10 @@
     "dist"
   ],
   "scripts": {
+    "prebuild": "node scripts/prebuildTries.js",
     "build": "rollup -c",
-    "postbuild": "duk node_modules/core-js-bundle/minified.js dist/RussianNouns.es5.js dukTest.js",
+    "pretest": "node scripts/prebuildTries.js",
+    "postbuild": "duk polyfills.js dist/RussianNouns.es5.js dukTest.js",
     "dev": "rollup -c -w",
     "prepublishOnly": "npm run build",
     "test": "node --test"
@@ -37,12 +39,11 @@
   },
   "homepage": "https://georgy7.github.io/RussianNounsJS/",
   "devDependencies": {
-    "rollup": "^4.57.1",
-    "@rollup/plugin-node-resolve": "^16.0.3",
-    "@rollup/plugin-babel": "^6.1.0",
     "@babel/core": "^7.29.0",
     "@babel/preset-env": "^7.29.0",
+    "@rollup/plugin-babel": "^6.1.0",
+    "@rollup/plugin-node-resolve": "^16.0.3",
     "@rollup/plugin-terser": "^0.4.4",
-    "core-js-bundle": "^3.48.0"
+    "rollup": "^4.57.1"
   }
 }

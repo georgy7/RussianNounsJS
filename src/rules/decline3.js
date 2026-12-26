@@ -1,5 +1,5 @@
 import { fastClone } from "../Lemma.js";
-import { getNounStem } from "./common.js";
+import { getNounStem } from "./_common.js";
 import { bincludes, vowelCount, letterMask } from "../utils/alphabet.js";
 import { last, takeLast, endsWithAny } from "../utils/strings.js";
 import { NOM, GEN, DAT, ACC, INS, PREP, LOC } from "../caseNumbers.js";
