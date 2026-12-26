@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * prebuildTries.js - the build-time step that packs the reversed
- * suffix tries into LOUDS byte arrays (the JS port of the strbgen
- * preprocessor; see the sds/ LOUDS.md for the storage format).
+ * suffix tries into LOUDS byte arrays (the LOUDS format of
+ * Jacobson, 1989, doi:10.1109/SFCS.1989.63533).
  *
  * The sources listed in FILES keep readable
  * `createReversedTrie([...literals...])` calls. This script replaces
@@ -73,6 +73,10 @@ function findCalls(text) {
                     inString = false;
                 }
             } else {
+                if (ch === '/' && text[i + 1] === '/') {
+                    while (i < text.length && text[i] !== '\n') i++;
+                    continue;
+                }
                 if (ch === "'" || ch === '"') {
                     inString = true;
                     quote = ch;
@@ -88,12 +92,26 @@ function findCalls(text) {
         }
 
         while (i < text.length && /\s/.test(text[i])) i++;
+
+        // the optional ", true" exact-match flag
+        let exact = false;
+        if (text[i] === ',') {
+            i++;
+            while (i < text.length && /\s/.test(text[i])) i++;
+            if (text.slice(i, i + 4) !== 'true') {
+                throw new Error('expected "true" after the suffix array at offset ' + i);
+            }
+            i += 4;
+            while (i < text.length && /\s/.test(text[i])) i++;
+            exact = true;
+        }
+
         if (text[i] !== ')') {
             throw new Error('expected ")" after the suffix array at offset ' + i);
         }
         i++; // after ')'
 
-        calls.push({ start: m.index, end: i, list });
+        calls.push({ start: m.index, end: i, list, exact });
         CALL_RE.lastIndex = i;
     }
 
@@ -111,7 +129,7 @@ for (const rel of FILES) {
     let pos = 0;
 
     for (const call of calls) {
-        const trie = createReversedTrie(call.list);
+        const trie = createReversedTrie(call.list, call.exact);
         const bytes = Array.from(trie)
             .map(b => '0x' + b.toString(16).padStart(2, '0'))
             .join(', ');

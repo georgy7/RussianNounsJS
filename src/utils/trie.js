@@ -58,10 +58,14 @@ function letterCode(code) {
  * Build a packed reversed suffix trie from a list of lower-case suffix
  * strings (see the file header for the layout).
  *
- * @param {Array<string>} suffixList
+ * @param {string[]} suffixList The suffixes (or the whole words, in
+ * the exact-match mode).
+ * @param {boolean} [exact=false] Keep the words that end in a shorter
+ * stored word: the pruning of the longer word would break the
+ * exact-match (set) semantics.
  * @returns {Uint8Array} The packed tree.
  */
-export function createReversedTrie(suffixList) {
+export function createReversedTrie(suffixList, exact) {
     // The temp tree: each node is { p: the parent's letter code,
     // c: the code -> node children, t: terminal }.
     const root = { p: 0, c: new Map(), t: false };
@@ -72,8 +76,9 @@ export function createReversedTrie(suffixList) {
         for (let i = suffix.length - 1; i >= 0; i--) {
             // A terminal on the way means a shorter listed suffix ends
             // here: the longer one is redundant and is dropped, as in
-            // the flat suffix-list semantics.
-            if (cursor.t) break;
+            // the flat suffix-list semantics (the exact-match mode
+            // keeps both words).
+            if (!exact && cursor.t) break;
 
             const code = letterCode(suffix.charCodeAt(i));
             if (code < 0) {
@@ -89,8 +94,9 @@ export function createReversedTrie(suffixList) {
                 }
                 cursor = next;
             } else {
-                // The last letter: the node becomes terminal. Anything
-                // below it (longer suffixes) is pruned.
+                // The last letter: the node becomes terminal. In the
+                // suffix mode anything below it (longer suffixes) is
+                // pruned.
                 let next = cursor.c.get(code);
 
                 if (next === undefined) {
@@ -98,7 +104,7 @@ export function createReversedTrie(suffixList) {
                     cursor.c.set(code, next);
                 }
                 next.t = true;
-                next.c.clear();
+                if (!exact) next.c.clear();
             }
         }
     }
@@ -163,7 +169,10 @@ function trail1(b) {
  * suffix lists carry both ё and е spellings where it matters).
  * @param {Uint8Array} trie The packed tree (createReversedTrie output
  * or the build-time pre-packed array).
- * @param {boolean} [entireWord=false] Return true only if the trie contains this entire word.
+ * @param {boolean} [entireWord=false] Return true only if the trie
+ * contains this entire word. The walk still continues past a terminal
+ * node, so a word that both ends in a stored suffix and is stored as
+ * a whole ('сток' / 'белосток') is found.
  * @returns {boolean}
  */
 export function endsWithSuffix(word, trie, entireWord) {
@@ -224,7 +233,9 @@ export function endsWithSuffix(word, trie, entireWord) {
         }
 
         if (!c) return false; // no child with the looked-up code
-        if (terminal) return (!entireWord) || (0 === k);
+        // In the entireWord mode a terminal node on the way is not the
+        // answer yet: the whole word may be stored deeper in the trie.
+        if (terminal && (!entireWord || 0 === k)) return true;
 
         z = pos; // the node's 0-bit, found by the scan
 

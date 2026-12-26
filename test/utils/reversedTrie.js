@@ -30,6 +30,28 @@ test("reversed trie basic usage", () => {
     assert.ok(!endsWithSuffix('ий', x, true));
     assert.ok(endsWithSuffix('лая', x, true));
     assert.ok(endsWithSuffix('еший', x, true));
+
+    // Exact match: a word stored as a whole that ends in another stored
+    // word must be found (the builder keeps it, the walk continues past
+    // the terminal node).
+    const s = createReversedTrie(['сток', 'белосток'], true);
+
+    assert.ok(endsWithSuffix('белосток', s, true));
+    assert.ok(endsWithSuffix('сток', s, true));
+    assert.ok(!endsWithSuffix('какойсток', s, true));
+    assert.ok(!endsWithSuffix('стокбел', s, true));
+    // and the plain suffix mode is unaffected
+    assert.ok(endsWithSuffix('белосток', s));
+    assert.ok(endsWithSuffix('какойсток', s));
+
+    // The default (suffix) mode prunes the longer word: 'белосток'
+    // is dropped because 'сток' covers it.
+    const p = createReversedTrie(['сток', 'белосток']);
+
+    assert.ok(endsWithSuffix('белосток', p));
+    assert.ok(endsWithSuffix('какойсток', p));
+    assert.ok(endsWithSuffix('сток', p, true));
+    assert.ok(!endsWithSuffix('белосток', p, true));
 });
 
 test("the packed layout", () => {
