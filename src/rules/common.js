@@ -46,21 +46,9 @@ export const ogoEndings3 = createReversedTrie([
 
 export const egoEndings = createReversedTrie(['шний', 'жний', 'щий', 'ший', 'жий', 'чий']);
 
-export const egoSoftMasc = [
-    'божий', 'ажий', 'яжий', 'ужий', 'южий',
-    'бульдожий', 'кабарожий', 'медвежий', 'носорожий', 'миножий'
-];
-
-// The pre-built plural forms are inlined literals (drop the last two
-// letters, add "ьи"): the prebuild step packs only literal arrays.
-export const egoSoftMascTree = createReversedTrie([
-    'божий', 'ажий', 'яжий', 'ужий', 'южий',
-    'бульдожий', 'кабарожий', 'медвежий', 'носорожий', 'миножий'
-]);
-
-export const egoSoftPlural = createReversedTrie([
-    'божьи', 'ажьи', 'яжьи', 'ужьи', 'южьи',
-    'бульдожьи', 'кабарожьи', 'медвежьи', 'носорожьи', 'миножьи'
+export const egoSoftTree = createReversedTrie([
+    'бож', 'аж', 'яж', 'уж', 'юж',
+    'бульдож', 'кабарож', 'медвеж', 'носорож', 'минож'
 ]);
 
 // Stemmer data
@@ -93,7 +81,7 @@ export function getNounStem0(word, lcWord) {
     if (bincludes(vowels | 512, lcLastChar)) { // vowels + й
         if (bincludes(vowels, charFromEnd(lcWord, 2))) {
             const head = dropLast(word, 2);
-            if (endsWithSuffix(lcWord, egoSoftMascTree)) {
+            if (lcWord.endsWith('ий') && endsWithSuffix(dropLast(lcWord, 2), egoSoftTree)) {
                 return head + upperLike('ь', head);
             }
             return head;
@@ -236,17 +224,16 @@ export function cStem(word, lemma) {
 const mobileOSuffixes = createReversedTrie([
     'лапоток', 'желток', 'нишок', 'ришок', 'ишек'
 ]);
-const stableOEndings = [
-    'поток', 'приток', 'переток', 'проток', 'биоток', 'электроток',
-    'восток', 'водосток', 'водоток', 'воток',
-    'знаток'
-];
-// Suffixes with stable О — compounds match automatically via reversed trie
+
 const stableOTrieSuffixes = createReversedTrie([
     'пророк',
     'обморок',
     'волок',
+    'поток', 'приток', 'переток', 'проток', 'биоток', 'электроток',
+    'восток', 'водосток', 'водоток', 'воток',
+    'знаток'
 ]);
+
 // Short words requiring exact match (too broad for trie or single occurrences)
 const stableOExactWords = new Set([
     'инок', 'исток', 'порок', 'сток', 'урок',
@@ -278,8 +265,6 @@ export function isMobileOWord(lcWord) {
     if (stableOExactWords.has(lcWord)) return false;
     // Compound exceptions via reversed trie: suffixes with stable О
     if (endsWithSuffix(lcWord, stableOTrieSuffixes)) return false;
-    // Suffixes with stable О: compounds, technical terms, loan words — О stays
-    if (endsWithAny(lcWord, stableOEndings)) return false;
     // Heuristic: О stays when vowel before the C+ок cluster (e.g. поток, восток)
     if (bincludes(vowels, charFromEnd(lcWord, 3))) return false;
     // О drops for single-consonant stems with vowel at position 4,

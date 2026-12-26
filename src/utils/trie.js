@@ -38,36 +38,20 @@
 // scripts/prebuildTries.js inlines the same byte sequences into the
 // generated sources at build time, so no tree is constructed on load.
 
-import { LOWERCASE_A, LOWERCASE_YO, UNICODE } from "./alphabet.js";
+import { LOWERCASE_A, LOWERCASE_YO, HYPHEN } from "./alphabet.js";
 
-const HYPHEN = 0x2D;
-
-// A charCode -> letter code (0..33) table for the fast path; 0xFF
-// marks the letters outside the set. Unicode charCodes go up to
-// 0x0451 (ё), CP1251 up to 0xFF, so the table covers both encodings.
-const _codeTable = new Uint8Array(UNICODE ? 0x0452 : 0x100);
-{
-    // a loop instead of fill(): Duktape's Uint8Array has no .fill
-    for (let i = 0; i < _codeTable.length; i++) {
-        _codeTable[i] = 0xFF;
-    }
-
-    for (let d = 0; d <= 31; d++) {
-        _codeTable[LOWERCASE_A + d] = d;
-    }
-    _codeTable[LOWERCASE_YO] = 32;
-    _codeTable[HYPHEN] = 33;
-}
-
-// Map a lower-case letter charCode to its 0..33 letter code, or -1
-// (used by the builder and the tests; the lookup uses _codeTable).
+// Map a lower-case letter charCode
+// to its 0..33 letter code, or -1.
 function letterCode(code) {
-    if (code < _codeTable.length) {
-        const c = _codeTable[code];
-
-        if (c !== 0xFF) return c;
+    switch (code) {
+        case HYPHEN:
+            return 33;
+        case LOWERCASE_YO:
+            return 32;
+        default:
+            const offset = code - LOWERCASE_A;
+            return ((offset & 0x1F) === offset) ? offset : -1;
     }
-    return -1;
 }
 
 /**
@@ -179,9 +163,12 @@ function trail1(b) {
  * suffix lists carry both ё and е spellings where it matters).
  * @param {Uint8Array} trie The packed tree (createReversedTrie output
  * or the build-time pre-packed array).
+ * @param {boolean} [entireWord=false] Return true only if the trie contains this entire word.
  * @returns {boolean}
  */
-export function endsWithSuffix(word, trie) {
+export function endsWithSuffix(word, trie, entireWord) {
+    entireWord = (true === entireWord);
+
     const n = trie[0] | (trie[1] << 8);
     const lettersBase = 2 + ((2 * n - 1 + 7) >> 3);
 
@@ -194,11 +181,9 @@ export function endsWithSuffix(word, trie) {
 
     for (let k = word.length - 1; k >= 0; k--) {
         const ch = word.charCodeAt(k);
+        const code = letterCode(ch);
 
-        if (ch >= _codeTable.length) return false;
-        const code = _codeTable[ch];
-
-        if (code === 0xFF) return false;
+        if (code < 0) return false;
 
         // The children: the 1-bits from s, in ascending letter code
         // order; the first 0-bit ends the segment (and gives z).
@@ -239,7 +224,7 @@ export function endsWithSuffix(word, trie) {
         }
 
         if (!c) return false; // no child with the looked-up code
-        if (terminal) return true;
+        if (terminal) return (!entireWord) || (0 === k);
 
         z = pos; // the node's 0-bit, found by the scan
 
@@ -293,4 +278,3 @@ export function endsWithSuffix(word, trie) {
     }
     return false;
 }
-

@@ -1,6 +1,6 @@
 import { FEM, MASC, NEU, COM } from "../Gender.js";
 import { getIntGender } from "../Lemma.js";
-import { getNounStem0, egoSoftPlural } from "./_common.js";
+import { getNounStem0, egoSoftTree } from "./_common.js";
 import { surnameType1 } from "./_names.js";
 import { NOM } from "../caseNumbers.js";
 import { createReversedTrie, endsWithSuffix } from "../utils/trie.js";
@@ -11,17 +11,12 @@ import {
     SOFT_ENDINGS_TRIE,
     EXPLICIT_ZERO_SURNAMES_TREE,
     EXPLICIT_OV1_TREE,
-    OV_BLOOM,
-    ZERO_BLOOM,
-    EXPLICIT_ZERO_ENDING,
     BORSCHEE_TRIE,
     BRATJA_TRIE,
     MASC_SIMILAR_TO_COMMON_TRIE,
     KI_WORDS_TRIE,
     KI_EXCEPTIONS_TRIE,
     DNA_VTSA_TRIE,
-    isInOvBloom,
-    isInZeroBloom,
     isInExplicitOv,
     isInExplicitZeroAndOv,
     isInExplicitOvAndZero,
@@ -130,7 +125,7 @@ export function declinePlural(engine, lemma, caseNumber, plural) {
         return plural + endings[0];
     } else if (lcPlural.endsWith('ые')) {
         return dropLast(plural, 2) + endings[1];
-    } else if (lcPlural.endsWith('ие') || endsWithSuffix(lcPlural, egoSoftPlural)) {
+    } else if (lcPlural.endsWith('ие') || (lcPlural.endsWith('ьи') && endsWithSuffix(dropLast(lcPlural, 2), egoSoftTree))) {
         return stem + endings[2];
 
     } else if ((caseNumber > 2) && (caseNumber !== 4)) {
@@ -203,16 +198,15 @@ export function declinePlural(engine, lemma, caseNumber, plural) {
         const thirdFromEnd = charFromEnd(lcPlural, 3);
 
         if (FEM !== gender) {
-            const inOvBloomCheck = isInOvBloom(lcPlural, OV_BLOOM);
 
-            if (inOvBloomCheck && isInExplicitOv(lcPlural)) {
+            if (isInExplicitOv(lcPlural)) {
                 return init(plural) + 'ов';
-            } else if (inOvBloomCheck && isInExplicitZeroAndOv(lcPlural) && !lemma.isAName()) {
+            } else if (isInExplicitZeroAndOv(lcPlural) && !lemma.isAName()) {
                 return [
                     genitiveStem(),
                     init(plural) + 'ов'
                 ];
-            } else if (inOvBloomCheck && isInExplicitOvAndZero(lcPlural)) {
+            } else if (isInExplicitOvAndZero(lcPlural)) {
                 return [
                     init(plural) + 'ов',
                     genitiveStem()
@@ -220,7 +214,7 @@ export function declinePlural(engine, lemma, caseNumber, plural) {
             } else if (((gender === COM)
                     && !isEyWord(lcPlural)
                     && !hasChar('жшч', thirdFromEnd))
-                || (isInZeroBloom(lcPlural, ZERO_BLOOM) && isInExplicitZeroEnding(lcPlural))
+                || isInExplicitZeroEnding(lcPlural)
                 || (lemma.isAName() && (gender === MASC) && lemma.lower().endsWith('а'))
                 || (lemma.lower() === 'барин')) {
                 return genitiveStem();

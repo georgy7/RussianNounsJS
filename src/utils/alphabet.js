@@ -4,6 +4,8 @@ export const UPPERCASE_A = 'А'.charCodeAt(0);
 export const LOWERCASE_YO = 'ё'.charCodeAt(0);
 export const UPPERCASE_YO = 'Ё'.charCodeAt(0);
 
+export const HYPHEN = 0x2D;
+
 export const UNICODE = 0x0401 === UPPERCASE_YO;
 
 export const UPPERCASE_RANGE2_START = UNICODE ? 0x0400 : UPPERCASE_YO;

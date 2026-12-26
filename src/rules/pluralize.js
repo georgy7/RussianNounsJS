@@ -15,14 +15,14 @@
 
 import { FEM, MASC, NEU, COM } from '../Gender.js';
 import { getIntGender } from '../Lemma.js';
-import { getNounStem, isMobileOWord, egoEndings, egoSoftMasc, cStem, stemsByStress, sibilantVelarLetters } from './_common.js';
+import { getNounStem, isMobileOWord, egoEndings, egoSoftTree, cStem, stemsByStress, sibilantVelarLetters } from './_common.js';
 import { softD1, isAdjectiveLike } from './_decline1.js';
 import { specialD3 } from './decline3.js';
-import { createReversedTrie, endsWithSuffix } from '../utils/trie.js';
+import { endsWithSuffix } from '../utils/trie.js';
 import { unique } from '../utils/lists.js';
 import { bincludes, vowels } from '../utils/alphabet.js';
 import { toLowerCaseRu, upperLike } from '../utils/letterCase.js';
-import { init, last, takeLast, dropLast, charFromEnd, hasChar, endsWithAny, unYo } from '../utils/strings.js';
+import { init, last, takeLast, dropLast, hasChar, endsWithAny, unYo } from '../utils/strings.js';
 import { getPluralForms } from '../settings/irregularNouns.js';
 import { NOM } from '../caseNumbers.js';
 import {
@@ -61,13 +61,6 @@ const NOMINATIVE = NOM;
 // Helper: Yo-stem generator
 // ============================================================
 
-/**
- * Generate yo/unYo variants based on stress pattern.
- * @param {Object} engine - Engine instance
- * @param {Object} lemma - Lemma object
- * @param {function} f - Transform function (receives stem)
- * @returns {Array<string>}
- */
 const singleEYo = s => (s.replace(/[^её]/g, '').length === 1);
 
 const reYo = (str, lowerCaseString) => {
@@ -82,6 +75,13 @@ const reYo = (str, lowerCaseString) => {
     return str.substring(0, index) + r + str.substring(index + 1);
 };
 
+/**
+ * Generate yo/unYo variants based on stress pattern.
+ * @param {Object} engine - Engine instance
+ * @param {Object} lemma - Lemma object
+ * @param {function} f - Transform function (receives stem)
+ * @returns {Array<string>}
+ */
 function yoStem(engine, lemma, stem, lcStem, f) {
     const stressedStem = engine.sd
         .hasStressedEndingPlural(lemma, NOMINATIVE).map(x => !x);
@@ -387,7 +387,7 @@ function pluralizeDeclension1(engine, lemma, word, lcWord, stem, lcStem,
 
         // Rule M14: egoEndings pattern
         if (endsWithSuffix(lcWord, egoEndings)) {
-            if (endsWithAny(lcWord, egoSoftMasc)) {
+            if (endsWithSuffix(dropLast(lcWord, 2), egoSoftTree)) {
                 result.push(dropLast(word, 2) + 'ьи');
             } else {
                 result.push(init(word) + 'е');

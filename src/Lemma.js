@@ -211,16 +211,15 @@ export function fastClone(lemma, newText) {
     return Object.freeze(lemmaCopy);
 }
 
-
-/**
- * @param o A plain old JavaScript object.
- * @returns {string|null} Error description in English, or null.
- */
 // A lemma text must be a non-empty string. Shared by the regular
 // validation and Lemma.derive.
 const badText = (text) =>
     (typeof text !== 'string') || (text.length === 0);
 
+/**
+ * @param o A plain old JavaScript object.
+ * @returns {string|null} Error description in English, or null.
+ */
 function validateCreateLemma(o) {
     if (null == o) {
         return 'No parameters specified.';

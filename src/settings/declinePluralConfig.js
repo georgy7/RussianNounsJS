@@ -10,8 +10,6 @@
  */
 
 import { createReversedTrie, endsWithSuffix } from '../utils/trie.js';
-import { BloomFilter } from '../utils/bloom.js';
-import { fastHash } from '../utils/hash.js';
 import { charFromEnd, endsWithAny } from '../utils/strings.js';
 import { bincludes, consonantsExceptJ } from "../utils/alphabet.js";
 
@@ -58,14 +56,6 @@ export const EY_WORDS = [
 // ============================================================
 // Data: Common gender / surname-like words with zero genitive ending.
 // ============================================================
-export const EXPLICIT_ZERO_COMMON_SURNAMES = [
-    'головы', 'громадины', 'детины', 'деревенщины', 'дохлятины', 'дубины',
-    'ехидины', 'жадины', 'зверины', 'идиотины', 'кислятины', 'молодчины',
-    'орясины', 'остолопины',
-    'сиротины', 'скотины', 'старейшины', 'старины', 'старшины',
-    'уродины'
-];
-
 export const EXPLICIT_ZERO_SURNAMES_TREE = createReversedTrie([
     'головы', 'громадины', 'детины', 'деревенщины', 'дохлятины', 'дубины',
     'ехидины', 'жадины', 'зверины', 'идиотины', 'кислятины', 'молодчины',
@@ -78,23 +68,6 @@ export const EXPLICIT_ZERO_SURNAMES_TREE = createReversedTrie([
 // Data: Words ending in -а that easily merge with other roots.
 // These take -ов in genitive plural.
 // ============================================================
-const EXPLICIT_OV1 = [
-    'адреса', 'паспорта', 'поезда', 'цеха', 'снега',
-    'бункера', 'буфера',
-    'берега', 'вымпела', 'голоса', 'города',
-    'договора', 'жемчуга',
-    'колокола', 'короба', 'корпуса', 'крейсера', 'кузова',
-    'леса', 'мастера', 'номера',
-    'облачка', 'острова', 'отпуска',
-    'паруса', 'повара', 'погреба', 'пояса', 'провода',
-    'пропуска', 'рукава',
-    'сахара', 'свитера', 'сервера', 'счета', 'тормоза',
-    'холода', 'хутора', 'цвета', 'черепа', 'шторма', 'штуцера',
-    'юнкера', 'ястреба',
-    'суда',
-    'фельдшера', 'кучера',
-    'пристава'
-];
 
 export const EXPLICIT_OV1_TREE = createReversedTrie([
     'адреса', 'паспорта', 'поезда', 'цеха', 'снега',
@@ -112,6 +85,7 @@ export const EXPLICIT_OV1_TREE = createReversedTrie([
     'суда',
     'фельдшера', 'кучера',
     'пристава',
+
     'ктора', 'хтера'
 ]);
 
@@ -120,7 +94,6 @@ export const EXPLICIT_OV1_TREE = createReversedTrie([
 // Includes EXPLICIT_OV1 plus additional entries.
 // ============================================================
 export const EXPLICIT_OV = new Set([
-    ...EXPLICIT_OV1,
     'бега', 'беглецы', 'близнецы', 'бойцы', 'бока', 'борта', 'борцы', 'бруствера', 'брюшки',
     'веера', 'века', 'венцы', 'верха', 'веса', 'весы', 'вечера', 'вороха',
     'глупцы', 'года', 'гонцы', 'дворцы', 'дельцы',
@@ -159,7 +132,6 @@ export const EXPLICIT_OV_AND_ZERO = new Set([
 // Data: Full list of words with zero genitive plural ending.
 // ============================================================
 export const EXPLICIT_ZERO_ENDING = new Set([
-    ...EXPLICIT_ZERO_COMMON_SURNAMES,
     'абазины', 'авы', 'аввы',
     'бедняги', 'бедолаги', 'болгары', 'бродяги', 'брызги', 'брюки', 'брюхи', 'будды', 'бусы',
     'валенки', 'веки', 'вельможи', 'верзилы', 'вилы', 'владыки', 'воеводы', 'волосы', 'вояки',
@@ -178,18 +150,6 @@ export const EXPLICIT_ZERO_ENDING = new Set([
     'дядьки', 'дяденьки', 'зайки', 'кроссовки', 'малютки', 'малолетки',
     'попки', 'турки', 'узы', 'хлопоты', 'шахматы'
 ]);
-
-// ============================================================
-// Data: Bloom filters for fast O(1) membership checks.
-// These are built from the sets above for performance.
-// ============================================================
-export const OV_BLOOM = new BloomFilter();
-EXPLICIT_OV.forEach(s => OV_BLOOM.addInteger(fastHash(s)));
-EXPLICIT_ZERO_AND_OV.forEach(s => OV_BLOOM.addInteger(fastHash(s)));
-EXPLICIT_OV_AND_ZERO.forEach(s => OV_BLOOM.addInteger(fastHash(s)));
-
-export const ZERO_BLOOM = new BloomFilter();
-EXPLICIT_ZERO_ENDING.forEach(s => ZERO_BLOOM.addInteger(fastHash(s)));
 
 // ============================================================
 // Data: Words ending in -и/-ы that take special genitive handling.
@@ -246,32 +206,13 @@ export const DNA_VTSA_TRIE = createReversedTrie([
 // ============================================================
 
 /**
- * Check if a plural form is in the OV bloom filter.
- * @param {string} lcPlural - lowercase plural word
- * @param {BloomFilter} bloom - bloom filter instance
- * @returns {boolean}
- */
-export function isInOvBloom(lcPlural, bloom) {
-    return bloom.hasInteger(fastHash(lcPlural));
-}
-
-/**
- * Check if a plural form is in the zero-ending bloom filter.
- * @param {string} lcPlural - lowercase plural word
- * @param {BloomFilter} bloom - bloom filter instance
- * @returns {boolean}
- */
-export function isInZeroBloom(lcPlural, bloom) {
-    return bloom.hasInteger(fastHash(lcPlural));
-}
-
-/**
  * Check if a word is in EXPLICIT_OV set.
  * @param {string} lcPlural - lowercase plural word
  * @returns {boolean}
  */
 export function isInExplicitOv(lcPlural) {
-    return EXPLICIT_OV.has(lcPlural);
+    return endsWithSuffix(lcPlural, EXPLICIT_OV1_TREE, true)
+            || EXPLICIT_OV.has(lcPlural);
 }
 
 /**
@@ -293,12 +234,13 @@ export function isInExplicitOvAndZero(lcPlural) {
 }
 
 /**
- * Check if a word is in EXPLICIT_ZERO_ENDING set.
+ * Check if a word has explicit zero ending.
  * @param {string} lcPlural - lowercase plural word
  * @returns {boolean}
  */
 export function isInExplicitZeroEnding(lcPlural) {
-    return EXPLICIT_ZERO_ENDING.has(lcPlural);
+    return endsWithSuffix(lcPlural, EXPLICIT_ZERO_SURNAMES_TREE, true)
+            || EXPLICIT_ZERO_ENDING.has(lcPlural);
 }
 
 /**

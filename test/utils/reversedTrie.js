@@ -22,6 +22,14 @@ test("reversed trie basic usage", () => {
     assert.ok(endsWithSuffix('обветшалая', x));
     assert.ok(endsWithSuffix('тяжёлая', x));
     assert.ok(!endsWithSuffix('похожая', x));
+
+    // Exact match: using trie as a set
+    assert.ok(!endsWithSuffix('тяжёлая', x, true));
+    assert.ok(!endsWithSuffix('леший', x, true));
+    assert.ok(!endsWithSuffix('ая', x, true));
+    assert.ok(!endsWithSuffix('ий', x, true));
+    assert.ok(endsWithSuffix('лая', x, true));
+    assert.ok(endsWithSuffix('еший', x, true));
 });
 
 test("the packed layout", () => {
