@@ -12,6 +12,7 @@ import { init, last, takeLast, charFromEnd, hasChar, charCodeIndex, endsWithAny,
 import { locativeDictionary, toLocativeDictionaryKey } from "../settings/locativeDictionary.js";
 import { BloomFilter, bloomHasBytes } from "../utils/bloom.js";
 import { uFormTrie, uFormBloom } from "../settings/_uForm.js";
+import { DATA } from "../settings/_data.js";
 import {
     prepositionalEWordsTrie,
     prepositionalESuffixes
@@ -108,7 +109,7 @@ export function decline1(engine, lemma, caseNumber) {
     // The stem ends in ч/щ: the soft -я/-ю endings are impossible.
     const stemEndsChSh = hasChar('чщ', last(lcStem));
 
-    const hasUForm = () => !lemma.isAnimate() && bloomHasBytes(uFormBloom, lemma._hash) && endsWithSuffix(lcWord, uFormTrie, true);
+    const hasUForm = () => !lemma.isAnimate() && bloomHasBytes(DATA, uFormBloom, lemma._hash) && endsWithSuffix(lcWord, uFormTrie, true);
 
     function addUForm(wordForms) {
         if (!hasUForm()) return wordForms;

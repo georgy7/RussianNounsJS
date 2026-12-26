@@ -2,16 +2,18 @@
  * Words with a secondary genitive form in -у ("дыма" / "дыму",
  * "чая" / "чаю", "тумана" / "туману", ...). The corpus attests this
  * usage; the -у variant is added to the regular genitive form by
- * decline1.js. At build time the list is packed into an
- * exact-match reversed trie (scripts/prebuildTries.js) and replaced
- * by the compact binary data.
+ * decline1.js. At build time the list is packed into an exact-match
+ * reversed trie inside the shared data blob (scripts/prebuildTries.js);
+ * the exported values below are replaced by byte offsets into that
+ * blob.
  */
 import { createReversedTrie } from "../utils/trie.js";
 
 // Precomputed Bloom filter (4096 bits) over the DJB2 hashes of the
 // words above, so the per-word lookup needs no string hashing of the
-// whole list. Rebuilt from the word list by scripts/prebuildTries.js;
-// do not edit the literal by hand.
+// whole list. Packed into the shared data blob (512 bytes, a fixed
+// size that needs no header) by scripts/prebuildTries.js; the
+// placeholder below is replaced by the filter's byte offset.
 export const uFormBloom = new Uint8ClampedArray([]);
 
 export const uFormTrie = createReversedTrie([

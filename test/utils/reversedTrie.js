@@ -2,6 +2,33 @@ import { test } from "node:test";
 import assert from "node:assert";
 
 import { createReversedTrie, endsWithSuffix } from "../../src/utils/trie.js";
+import { DATA } from "../../src/settings/_data.js";
+import { uFormTrie, uFormBloom } from "../../src/settings/_uForm.js";
+import { bloomHasBytes } from "../../src/utils/bloom.js";
+import { calculateHash } from "../../src/utils/hash.js";
+
+test("reversed trie offset mode (the shared data blob)", () => {
+    // The generated _*.js modules export plain byte offsets into the
+    // shared blob, not arrays.
+    assert.strictEqual(typeof uFormTrie, 'number');
+    assert.strictEqual(typeof uFormBloom, 'number');
+    assert.ok(uFormTrie >= 0 && uFormTrie < DATA.length);
+    assert.ok(uFormBloom + 512 <= DATA.length);
+
+    // 'дом' is a uForm word: exact match through the blob offset.
+    assert.ok(endsWithSuffix('дом', uFormTrie, true));
+    // 'издом' ends in the stored word (the suffix mode finds it) but
+    // is not stored as a whole.
+    assert.ok(endsWithSuffix('издом', uFormTrie));
+    assert.ok(!endsWithSuffix('издом', uFormTrie, true));
+    assert.ok(!endsWithSuffix('домовой', uFormTrie, true));
+
+    // The Bloom region in the blob agrees with the trie: 'дом' is in
+    // the set, 'домовой' is not (and the filter is a 512-byte region,
+    // so the offset + 512 must stay inside the blob).
+    assert.ok(bloomHasBytes(DATA, uFormBloom, calculateHash('дом')));
+    assert.ok(!bloomHasBytes(DATA, uFormBloom, calculateHash('домовой')));
+});
 
 test("reversed trie basic usage", () => {
     const x = createReversedTrie(['еший', 'ый', 'лая']);

@@ -21,12 +21,19 @@ export class BloomFilter {
 }
 
 /**
- * The byte-string variant of hasInteger() for precomputed filters
- * (a plain Uint8ClampedArray), as packed by scripts/prebuildTries.js.
+ * The byte-string variant of hasInteger() for precomputed filters:
+ * the filter is a 512-byte region of the shared data blob (packed by
+ * scripts/prebuildTries.js). All the library's Bloom filters are the
+ * same size, so the region carries no header - just the offset.
+ *
+ * @param {Uint8Array} data The data blob (settings/_data.js).
+ * @param {number} off The byte offset of the filter within the blob.
+ * @param {number} x The 32-bit DJB2 hash to check.
+ * @returns {boolean} True if the hash is possibly in the set.
  */
-export function bloomHasBytes(filter, x) {
-    return !!(filter[bytePos(_h1(x))] & bitMask(_h1(x)))
-        && !!(filter[bytePos(_h2(x))] & bitMask(_h2(x)));
+export function bloomHasBytes(data, off, x) {
+    return !!(data[off + bytePos(_h1(x))] & bitMask(_h1(x)))
+        && !!(data[off + bytePos(_h2(x))] & bitMask(_h2(x)));
 }
 
 /**

@@ -34,11 +34,31 @@
 // longer suffixes below it are never needed, so they are pruned).
 //
 // createReversedTrie() builds the packed array at run time (the test
-// path uses it). The shipped bundle contains pre-packed arrays instead:
-// scripts/prebuildTries.js inlines the same byte sequences into the
-// generated sources at build time, so no tree is constructed on load.
+// path uses it). The shipped bundle does not build trees at all:
+// scripts/prebuildTries.js packs every tree (plus the uForm Bloom
+// filter) into ONE contiguous byte blob (settings/_data.js,
+// generated) and replaces each call site with the tree's byte offset
+// into the blob. The blob is a single hex string decoded at load time
+// (utils/unpack.js); _data.js hands it to registerData() below, and
+// the walks then read it by index, so all the packed data lives in
+// one object shared by every lookup.
 
 import { LOWERCASE_A, LOWERCASE_YO, HYPHEN } from "./alphabet.js";
+
+// The shared data blob, registered by settings/_data.js at load time
+// (the shipped builds). The test path never registers anything: it
+// passes standalone packed arrays to endsWithSuffix() directly.
+let _data = null;
+
+/**
+ * Register the shared data blob (the generated settings/_data.js
+ * calls this once at load time).
+ *
+ * @param {Uint8Array} data The packed data blob.
+ */
+export function registerData(data) {
+    _data = data;
+}
 
 // Map a lower-case letter charCode
 // to its 0..33 letter code, or -1.
@@ -167,8 +187,10 @@ function trail1(b) {
  *
  * @param {string} word The lower-case word (ё is NOT normalized: the
  * suffix lists carry both ё and е spellings where it matters).
- * @param {Uint8Array} trie The packed tree (createReversedTrie output
- * or the build-time pre-packed array).
+ * @param {number|Uint8Array} trie Either the byte offset of the packed
+ * tree within the registered data blob (the shipped builds: the
+ * generated _*.js modules export plain numbers), or a standalone
+ * packed tree (createReversedTrie output, the test path).
  * @param {boolean} [entireWord=false] Return true only if the trie
  * contains this entire word. The walk still continues past a terminal
  * node, so a word that both ends in a stored suffix and is stored as
@@ -176,10 +198,23 @@ function trail1(b) {
  * @returns {boolean}
  */
 export function endsWithSuffix(word, trie, entireWord) {
+    if (typeof trie === 'number') {
+        if (_data === null) {
+            throw new Error('endsWithSuffix: the data blob is not registered yet');
+        }
+        return _endsWith(word, _data, trie, entireWord);
+    }
+    return _endsWith(word, trie, 0, entireWord);
+}
+
+// The actual walk. `data` is the packed byte sequence (a standalone
+// tree or the shared blob), `off` the byte offset of the tree's
+// header within it (0 for a standalone tree).
+function _endsWith(word, data, off, entireWord) {
     entireWord = (true === entireWord);
 
-    const n = trie[0] | (trie[1] << 8);
-    const lettersBase = 2 + ((2 * n - 1 + 7) >> 3);
+    const n = data[off] | (data[off + 1] << 8);
+    const lettersBase = off + 2 + ((2 * n - 1 + 7) >> 3);
 
     // Walk state: s - the start of the current node's segment, z - the
     // node's 0-bit (the segment end), r - the number of 1-bits before
@@ -200,14 +235,14 @@ export function endsWithSuffix(word, trie, entireWord) {
         // A byte is loaded once per 8 bits.
         let m = 0, c = 0, terminal = false;
         let pos = s;
-        let q = 2 + (s >> 3), bit = s & 7;
-        let w = trie[q] >>> bit;
+        let q = off + 2 + (s >> 3), bit = s & 7;
+        let w = data[q] >>> bit;
 
         while (w & 1) {
             m++;
 
             if (!c) {
-                const entry = trie[lettersBase + r + m - 1];
+                const entry = data[lettersBase + r + m - 1];
                 const lcode = entry >> 1;
 
                 if (lcode === code) {
@@ -225,7 +260,7 @@ export function endsWithSuffix(word, trie, entireWord) {
             if (bit === 7) {
                 q++;
                 bit = 0;
-                w = trie[q];
+                w = data[q];
             } else {
                 bit++;
                 w >>>= 1;
@@ -245,7 +280,7 @@ export function endsWithSuffix(word, trie, entireWord) {
         // is located with trail1(): the run of 1-bits before it is
         // skipped at once.
         const zeros = c - (s - r);
-        let dq = 2 + ((z + 1) >> 3), dbit = (z + 1) & 7;
+        let dq = off + 2 + ((z + 1) >> 3), dbit = (z + 1) & 7;
         let ones = 0, prevZero = -1, z2 = 0;
 
         for (let j = 1; j <= zeros; j++) {
@@ -254,7 +289,7 @@ export function endsWithSuffix(word, trie, entireWord) {
             // skip the all-1 windows (they hold no 0-bit)
             do {
                 mask = (1 << (8 - dbit)) - 1;
-                w = trie[dq] >>> dbit;
+                w = data[dq] >>> dbit;
 
                 if (w !== mask) break;
                 if (j < zeros) ones += 8 - dbit;
@@ -263,7 +298,7 @@ export function endsWithSuffix(word, trie, entireWord) {
             } while (true);
 
             const run = trail1(w); // the 1-bits before the first 0-bit
-            const zeroPos = ((dq - 2) << 3) + dbit + run;
+            const zeroPos = ((dq - off - 2) << 3) + dbit + run;
 
             if (j < zeros) {
                 ones += run;
