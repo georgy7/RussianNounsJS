@@ -3,8 +3,9 @@ import { calculateHash } from "./utils/hash.js";
 import { bincludes, consonants, vowels } from "./utils/alphabet.js";
 import { toLowerCasePortable } from "./utils/letterCase.js";
 import { last, takeLast } from "./utils/strings.js";
+import { endsWithSuffix } from "./utils/trie.js";
 import { leftShift } from "./utils/decompress.js";
-import { declinableFemaleLNames, declinedVowelANames } from "./settings/nameExceptions.js";
+import { declinableFemaleLNames_TRIE, declinedVowelANames_TRIE } from "./settings/_nameExceptions.js";
 
 /**
  * The canonical form of a word.
@@ -285,7 +286,7 @@ function calculateDeclension(lcWord, pluraleTantum, gender, indeclinable, nameFl
             return -1;
         }
         if (name && t === 'а' && bincludes(vowels, takeLast(lcWord, 2)[0]) &&
-                !declinedVowelANames.has(lcWord)) {
+                !endsWithSuffix(lcWord, declinedVowelANames_TRIE, true)) {
             // Names in vowel + -а (Леа, Андреа, Наталиа) are indeclinable.
             return -1;
         }
@@ -296,7 +297,7 @@ function calculateDeclension(lcWord, pluraleTantum, gender, indeclinable, nameFl
                 // one and are indeclinable.
                 return -1;
             }
-            if (lcWord.endsWith('ль') && !declinableFemaleLNames.has(lcWord)) {
+            if (lcWord.endsWith('ль') && !endsWithSuffix(lcWord, declinableFemaleLNames_TRIE, true)) {
                 // Feminine names/surnames in -ль (Адель, Гузел). The same
                 // words used as masculine names are declined (Адель м.:
                 // Аделя, Аделю, Аделем).

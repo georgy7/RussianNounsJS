@@ -8,7 +8,8 @@ import { decline3 } from "./rules/decline3.js";
 import { pluralize } from "./rules/pluralize.js";
 import { declinePlural } from "./rules/_declinePlural.js";
 import { locativeDictionary, toLocativeDictionaryKey } from "./settings/locativeDictionary.js";
-import { hyphenPartExceptions } from "./settings/nameExceptions.js";
+import { hyphenPartExceptions_TRIE } from "./settings/_nameExceptions.js";
+import { endsWithSuffix } from "./utils/trie.js";
 import { LocativeForm, extractPreposition, extractDeclensionType, extractAttributes } from "./LocativeForm.js";
 import { toLowerCaseRu, capitalizeAll } from './utils/letterCase.js';
 import { PREP } from './caseNumbers.js';
@@ -121,7 +122,7 @@ function decline(engine, lemma, grCase, pluralForm) {
     if (!pluralForm && lemma.isASurname() && lemma.lower().includes('-')) {
         return lemma.text().split('-').map(part => {
             // An empty component (a word like '-А' or 'А-') stays as-is.
-            if ((part === '') || hyphenPartExceptions.has(part.toLowerCase())) {
+            if ((part === '') || endsWithSuffix(part.toLowerCase(), hyphenPartExceptions_TRIE, true)) {
                 return part;
             }
             // A component may yield several variants (Римской/Римскою) —

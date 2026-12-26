@@ -235,7 +235,7 @@ const stableOTrieSuffixes = createReversedTrie([
 ]);
 
 // Short words requiring exact match (too broad for trie or single occurrences)
-const stableOExactWords = new Set([
+const stableOExactTrie = createReversedTrie([
     'инок', 'исток', 'порок', 'сток', 'урок',
     'заток', 'зарок', 'морок', 'сулок', 'щелок', 'амок',
     'диплодок', 'монокок',
@@ -243,7 +243,7 @@ const stableOExactWords = new Set([
     'едок', 'седок',
     'артишок', 'электрошок',
     'белосток', 'быстроток', 'ливнесток', 'прямоток', 'фототок'
-]);
+], true);
 // Diminutive suffix with mobile О — О drops before -и in plural
 const mobileODiminutives = ['ушок'];
 
@@ -262,7 +262,7 @@ export function isMobileOWord(lcWord) {
     // Diminutive suffixes: О drops before -и in plural
     if (endsWithAny(lcWord, mobileODiminutives)) return true;
     // Exceptions: words with stable О (О must NOT drop)
-    if (stableOExactWords.has(lcWord)) return false;
+    if (endsWithSuffix(lcWord, stableOExactTrie, true)) return false;
     // Compound exceptions via reversed trie: suffixes with stable О
     if (endsWithSuffix(lcWord, stableOTrieSuffixes)) return false;
     // Heuristic: О stays when vowel before the C+ок cluster (e.g. поток, восток)

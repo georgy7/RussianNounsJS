@@ -26,7 +26,7 @@ import { init, last, takeLast, dropLast, hasChar, endsWithAny, unYo } from '../u
 import { getPluralForms } from '../settings/irregularNouns.js';
 import { NOM } from '../caseNumbers.js';
 import {
-    YA_D1_SOFT_STEM,
+    YA_D1_SOFT_STEM_TRIE,
     matchesAYaWords2,
     getAYaWordsCategory,
     isYa2Pattern,
@@ -273,7 +273,7 @@ function pluralizeDeclension1(engine, lemma, word, lcWord, stem, lcStem,
         );
 
     // Rule M1: yaD1 soft stem words
-    if (YA_D1_SOFT_STEM.includes(lcWord)) {
+    if (endsWithSuffix(lcWord, YA_D1_SOFT_STEM_TRIE, true)) {
         result.push(softStemD1 + 'я');
         return unique(result);
     }

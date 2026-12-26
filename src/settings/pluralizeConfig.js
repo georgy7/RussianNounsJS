@@ -17,7 +17,7 @@ import { charFromEnd, hasChar, endsWithAny } from '../utils/strings.js';
 // Data: Words that take soft stem + "я" in nominative plural
 // for declension 1, masculine gender.
 // ============================================================
-export const YA_D1_SOFT_STEM = [
+export const YA_D1_SOFT_STEM_TRIE = createReversedTrie([
     'зять', 'деверь',
     'друг',
     'брат', 'собрат',
@@ -30,7 +30,7 @@ export const YA_D1_SOFT_STEM = [
 
     'перо',
     'шило'
-];
+], true);
 
 // ============================================================
 // Data: Masculine words that end in -а/-я in plural.
@@ -115,7 +115,7 @@ export const A_YA_WORDS4 = new Set([
 // ============================================================
 // Data: Special masculine words with irregular plural stems.
 // ============================================================
-export const YA2_SOFT_STEM_WORDS = [
+export const YA2_SOFT_STEM_TRIE = createReversedTrie([
     'крюк',
     'лист',
     'лоскут',
@@ -125,24 +125,24 @@ export const YA2_SOFT_STEM_WORDS = [
     'учитель',
     'флигель',
     'штабель'
-];
+], true);
 
-export const YA3_SOFT_STEM_WORDS = [
+export const YA3_SOFT_STEM_TRIE = createReversedTrie([
     'клин', 'колос', 'ком', 'край', 'соболь'
-];
+], true);
 
 // ============================================================
 // Data: Words ending in -енок/-ёнок with special plural forms.
 // ============================================================
-export const YONOK_WORDS = [
+export const YONOK_TRIE = createReversedTrie([
     'дерево', 'звено', 'крыло'
-];
+]);
 
 // ============================================================
 // Data: Neuter words ending in -ье/-ьё that take -ья/-ия.
 // Soft sign only words (не takes -ия).
 // ============================================================
-export const SOFT_SIGN_ONLY_NEUTER = [
+export const SOFT_SIGN_ONLY_NEUTER_TRIE = createReversedTrie([
     'безделье', 'варенье', 'воскресенье',
     'жалованье',
     'запястье', 'застолье', 'затишье', 'здоровье', 'зелье',
@@ -151,17 +151,17 @@ export const SOFT_SIGN_ONLY_NEUTER = [
     'подземелье', 'подполье', 'поместье', 'предплечье', 'раздумье',
     'сиденье',
     'средневековье', 'увечье', 'угодье', 'устье'
-];
+], true);
 
 // ============================================================
 // Data: Words with -ьи plural form.
 // ============================================================
-export const YI_WORDS = [
+export const YI_WORDS_TRIE = createReversedTrie([
     'воробей', 'муравей', 'ручей', 'соловей', 'улей',
     'жеребей',
     'ирей',
     'репей', 'чирей'
-];
+], true);
 
 // ============================================================
 // Data: Helper functions for the configuration.
@@ -186,7 +186,7 @@ export function isSynChelovek(lcWord, lemma) {
  * @returns {boolean}
  */
 export function isYa2Pattern(lcWord, lemma) {
-    if (YA2_SOFT_STEM_WORDS.includes(lcWord)) return true;
+    if (endsWithSuffix(lcWord, YA2_SOFT_STEM_TRIE, true)) return true;
     if (lcWord === 'соболь' && lemma.isAnimate()) return true;
     return false;
 }
@@ -197,7 +197,7 @@ export function isYa2Pattern(lcWord, lemma) {
  * @returns {boolean}
  */
 export function isYa3Pattern(lcWord) {
-    return YA3_SOFT_STEM_WORDS.includes(lcWord);
+    return endsWithSuffix(lcWord, YA3_SOFT_STEM_TRIE, true);
 }
 
 /**
@@ -251,7 +251,7 @@ export function isAnimateOnok(lcWord, lemma) {
  * @returns {boolean}
  */
 export function isYiWord(lcWord) {
-    return YI_WORDS.includes(lcWord);
+    return endsWithSuffix(lcWord, YI_WORDS_TRIE, true);
 }
 
 /**
@@ -376,7 +376,7 @@ export function isVyeWord(lcWord) {
  * @returns {boolean}
  */
 export function isSoftSignOnlyNeuter(lcWord) {
-    return SOFT_SIGN_ONLY_NEUTER.includes(lcWord);
+    return endsWithSuffix(lcWord, SOFT_SIGN_ONLY_NEUTER_TRIE, true);
 }
 
 /**
@@ -404,7 +404,7 @@ export function isTransportSudno(lcWord, lemma) {
  * @returns {boolean}
  */
 export function isYonokFamily(lcWord) {
-    return endsWithAny(lcWord, YONOK_WORDS);
+    return endsWithSuffix(lcWord, YONOK_TRIE);
 }
 
 /**

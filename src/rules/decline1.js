@@ -5,27 +5,21 @@ import { decline2 } from "./decline2.js";
 import { decline3 } from "./decline3.js";
 import { surnameType1 } from "./_names.js";
 import { createReversedTrie, endsWithSuffix } from "../utils/trie.js";
-import { BloomFilter } from "../utils/bloom.js";
-import { calculateHash } from "../utils/hash.js";
 import { unique } from "../utils/lists.js";
 import { bincludes, consonants, vowelCount, letterMask, LOWERCASE_A, LOWERCASE_YO } from "../utils/alphabet.js";
 import { toLowerCaseRu, upperLike } from "../utils/letterCase.js";
 import { init, last, takeLast, charFromEnd, hasChar, charCodeIndex, endsWithAny, unYo } from "../utils/strings.js";
 import { locativeDictionary, toLocativeDictionaryKey } from "../settings/locativeDictionary.js";
-import { uFormWords } from "../settings/uForm.js";
+import { BloomFilter, bloomHasBytes } from "../utils/bloom.js";
+import { uFormTrie, uFormBloom } from "../settings/_uForm.js";
 import {
-    prepositionalEWords,
+    prepositionalEWordsTrie,
     prepositionalESuffixes
 } from "../settings/_prepositionalESuffixes.js";
 import { extractDeclensionType, LDT_PREP, LDT_U } from "../LocativeForm.js";
 import { fastClone, getIntGender } from "../Lemma.js";
 
 import { NOM, GEN, DAT, ACC, INS, PREP, LOC } from "../caseNumbers.js";
-
-const uForm = new Set(uFormWords);
-
-const uFormBloom = new BloomFilter();
-uForm.forEach(w => uFormBloom.addInteger(calculateHash(w)));
 
 const iyWordEndings = createReversedTrie(['й', 'ие', 'иё']);
 // The exact list of -ей words whose stem alternates -ей → -ь-:
@@ -114,7 +108,7 @@ export function decline1(engine, lemma, caseNumber) {
     // The stem ends in ч/щ: the soft -я/-ю endings are impossible.
     const stemEndsChSh = hasChar('чщ', last(lcStem));
 
-    const hasUForm = () => !lemma.isAnimate() && uFormBloom.hasInteger(lemma._hash) && uForm.has(lcWord);
+    const hasUForm = () => !lemma.isAnimate() && bloomHasBytes(uFormBloom, lemma._hash) && endsWithSuffix(lcWord, uFormTrie, true);
 
     function addUForm(wordForms) {
         if (!hasUForm()) return wordForms;
@@ -388,7 +382,7 @@ export function decline1(engine, lemma, caseNumber) {
                         const beforeEi = init(head);
                         return beforeEi + upperLike('ье', last(beforeEi));
                     } else if (lcWord.endsWith('ье') &&
-                            (prepositionalEWords.has(unYo(lcWord)) ||
+                            (endsWithSuffix(unYo(lcWord), prepositionalEWordsTrie, true) ||
                              endsWithSuffix(unYo(lcWord), prepositionalESuffixes))) {
                         // Invariable -e prepositional form ((о) бе́ганье, в
                         // здоро́вье): skip to the generic `stem + 'е'` path below.

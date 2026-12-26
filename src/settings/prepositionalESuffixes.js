@@ -47,7 +47,7 @@ export const prepositionalESuffixes = createReversedTrie([
     'иванье', 'ыванье', 'ятованье'
 ]);
 
-export const prepositionalEWords = new Set([
+export const prepositionalEWordsTrie = createReversedTrie([
     'белье', 'варенье', 'вранье', 'жалованье', 'житье', 'зелье', 'копье', 'литье', 'мытье',
     'печенье', 'питье', 'сиденье', 'скопье', 'увечье', 'чутье', 'шитье'
-]);
+], true);

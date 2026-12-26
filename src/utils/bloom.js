@@ -21,6 +21,15 @@ export class BloomFilter {
 }
 
 /**
+ * The byte-string variant of hasInteger() for precomputed filters
+ * (a plain Uint8ClampedArray), as packed by scripts/prebuildTries.js.
+ */
+export function bloomHasBytes(filter, x) {
+    return !!(filter[bytePos(_h1(x))] & bitMask(_h1(x)))
+        && !!(filter[bytePos(_h2(x))] & bitMask(_h2(x)));
+}
+
+/**
  * Two independent 12-bit hash derivations from a 32-bit DJB2 hash.
  * _h1 uses the lower 12 bits; _h2 folds the upper 20 bits.
  * Together they cover all 32 bits of the input, maximising independence.

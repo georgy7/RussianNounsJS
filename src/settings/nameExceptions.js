@@ -1,3 +1,5 @@
+import { createReversedTrie } from "../utils/trie.js";
+
 // Data-driven exceptions for personal names and surnames
 // (the petrovich-eval / OpenCorpora conventions).
 
@@ -5,51 +7,46 @@
 // The general rule (feminine names in -ль are indeclinable) does not
 // apply to them — both the OpenCorpora data and petrovich-eval
 // agree that these words are declined.
-export const declinableFemaleLNames = new Set([
+export const declinableFemaleLNames_TRIE = createReversedTrie([
     'агидель',
     'гизель',
     'жизель',
     'нинель',
     'рахиль',
     'рашель'
-]);
-
+], true);
 // Whole-word fragments of hyphenated surnames that stay unchanged
 // (Бонч-Бруевич, Сухово-Кобылин, Ван-Гог; the last component of
 // the surname is still inflected).
 
 // Names ending in vowel + -а (Леа, Андреа) are indeclinable, but
 // these few are still declined.
-export const declinedVowelANames = new Set([
+export const declinedVowelANames_TRIE = createReversedTrie([
     'айхуа',
     'арменуа',
     'клаудиа'
-]);
-
+], true);
 // Surnames that take the regular -а endings despite the -ова/-на spelling.
-export const nonOvSurnames = new Set([
+export const nonOvSurnames_TRIE = createReversedTrie([
     'бова',
     'кучерна'
-]);
-
+], true);
 // Foreign names in -ия take -е in the dative/prepositional and -ёй
 // in the instrumental (Альфия: Альфии/Альфие/Альфиёй).
-export const foreignIaNames = new Set([
+export const foreignIaNames_TRIE = createReversedTrie([
     'алия',
     'асия',
     'галия',
     'зульфия',
     'гульфия',
     'альфия'
-]);
-
+], true);
 // Surnames in -ая that follow the name pattern (Шенгела**я**: Шенгелаи/Шенгелае/...)
 // instead of the adjectival -ой one (Римская: Римской).
-export const irregularAyaSurnames = new Set([
+export const irregularAyaSurnames_TRIE = createReversedTrie([
     'шенгелая'
-]);
-
-export const hyphenPartExceptions = new Set([
+], true);
+export const hyphenPartExceptions_TRIE = createReversedTrie([
     'абдул',
     'абдоль',
     'аль',
@@ -72,4 +69,4 @@ export const hyphenPartExceptions = new Set([
     'фон',
     'дюссар',
     'дюмон'
-]);
+], true);

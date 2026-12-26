@@ -20,6 +20,8 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createReversedTrie } from '../src/utils/trie.js';
+import { BloomFilter } from '../src/utils/bloom.js';
+import { calculateHash } from '../src/utils/hash.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(HERE, '..', 'src');
@@ -35,6 +37,8 @@ const FILES = [
     'settings/declinePluralConfig.js',
     'settings/pluralizeConfig.js',
     'settings/prepositionalESuffixes.js',
+    'settings/uForm.js',
+    'settings/nameExceptions.js',
 ];
 
 const CALL_RE = /createReversedTrie\s*\(/g;
@@ -140,6 +144,22 @@ for (const rel of FILES) {
         totalBytes += call.end - call.start - packed.length;
     }
     out += text.slice(pos);
+
+    // uForm.js: fill the precomputed Bloom filter from the word list
+    // (the trie call above is the only call in that file), so the
+    // packed module stays in sync when the list is edited.
+    if (rel === 'settings/uForm.js' && calls.length === 1) {
+        const filter = new BloomFilter();
+        for (const w of calls[0].list) {
+            filter.addInteger(calculateHash(w));
+        }
+        const placeholder = 'new Uint8ClampedArray([])';
+        if (!out.includes(placeholder)) {
+            throw new Error('uForm.js: the uFormBloom placeholder is missing');
+        }
+        out = out.replace(placeholder,
+            'new Uint8ClampedArray([' + Array.from(filter._filter).join(', ') + '])');
+    }
 
     const genName = '_' + path.basename(rel);
     const genPath = path.join(path.dirname(srcPath), genName);

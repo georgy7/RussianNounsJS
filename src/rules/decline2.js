@@ -4,7 +4,8 @@ import { getIntGender } from "../Lemma.js";
 import { bincludes, vowels, vowelCount } from "../utils/alphabet.js";
 import { toLowerCaseRu } from "../utils/letterCase.js";
 import { init, last, takeLast, hasChar, endsWithAny } from "../utils/strings.js";
-import { nonOvSurnames, foreignIaNames, irregularAyaSurnames } from "../settings/nameExceptions.js";
+import { endsWithSuffix } from "../utils/trie.js";
+import { nonOvSurnames_TRIE, foreignIaNames_TRIE, irregularAyaSurnames_TRIE } from "../settings/_nameExceptions.js";
 import { NOM, GEN, DAT, ACC, INS, PREP, LOC } from "../caseNumbers.js";
 
 export function decline2(engine, lemma, caseNumber) {
@@ -33,13 +34,13 @@ export function decline2(engine, lemma, caseNumber) {
     // Other -а/-я surname forms are declined regularly (Щерба: Щербы, Щербе);
     // the feminine form of such a surname is the same word as the masculine one.
     const ovSurname = lemma.isASurname() &&
-        !nonOvSurnames.has(lcWord) &&
+        !endsWithSuffix(lcWord, nonOvSurnames_TRIE, true) &&
         (getIntGender(lemma) === FEM || getIntGender(lemma) === COM) &&
         (lcWord.endsWith('ова') || lcWord.endsWith('ева') ||
          lcWord.endsWith('ёва') || lcWord.endsWith('на'));
     // Names in -ая (Даная, Хая) and the Georgian surname Шенгела**я**
     // take the -и/-е endings: Данаи/Дан**е**/Дан**ю**/Дан**ей**/Дан**е**.
-    const ayaIa = (lemma.isAName() || irregularAyaSurnames.has(lcWord)) &&
+    const ayaIa = (lemma.isAName() || endsWithSuffix(lcWord, irregularAyaSurnames_TRIE, true)) &&
         lcWord.endsWith('ая') && !endsWithAny(lcWord, ayaExceptions);
     switch (caseNumber) {
         case NOM:
@@ -72,7 +73,7 @@ export function decline2(engine, lemma, caseNumber) {
                 return stem + 'ой';
             } else if (ovSurname) {
                 return head + 'ой';
-            } else if (lemma.isAName() && foreignIaNames.has(lcWord)) {
+            } else if (lemma.isAName() && endsWithSuffix(lcWord, foreignIaNames_TRIE, true)) {
                 return head + 'е';
             } else if (takeLast(lcWord, 2) === 'ия') {
                 return head + 'и';
@@ -96,7 +97,7 @@ export function decline2(engine, lemma, caseNumber) {
         case INS:
             if (ayaIa) {
                 return head + 'ей';
-            } else if (lemma.isAName() && foreignIaNames.has(lcWord)) {
+            } else if (lemma.isAName() && endsWithSuffix(lcWord, foreignIaNames_TRIE, true)) {
                 return head + 'ёй';
             } else if (yayaWord() || endsWithAny(lcWord, ayaExceptions)) {
                 return stem + 'ею';
@@ -123,7 +124,7 @@ export function decline2(engine, lemma, caseNumber) {
                 return stem + 'ой';
             } else if (ovSurname) {
                 return head + 'ой';
-            } else if (lemma.isAName() && foreignIaNames.has(lcWord)) {
+            } else if (lemma.isAName() && endsWithSuffix(lcWord, foreignIaNames_TRIE, true)) {
                 return head + 'е';
             } else if (takeLast(lcWord, 2) === 'ия') {
                 return head + 'и';
