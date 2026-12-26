@@ -38,7 +38,7 @@
 // scripts/prebuildTries.js inlines the same byte sequences into the
 // generated sources at build time, so no tree is constructed on load.
 
-import { LOWERCASE_A, LOWERCASE_YO, UNICODE } from "../utils/alphabet.js";
+import { LOWERCASE_A, LOWERCASE_YO, UNICODE } from "./alphabet.js";
 
 const HYPHEN = 0x2D;
 
@@ -164,18 +164,11 @@ export function createReversedTrie(suffixList) {
     return out;
 }
 
-// The number of trailing 1-bits of an 8-bit value (0..8). The bits
-// are reversed with a SWAR sequence and the leading 1-bits of the
-// result are counted with Math.clz32 (muJS has no clz32; see the
-// polyfill).
+// The number of trailing 1-bits of an 8-bit value (0..8).
 function trail1(b) {
-    if (b === 0xFF) return 8;
-    let x = b;
-
-    x = ((x & 0xF0) >> 4) | ((x & 0x0F) << 4);
-    x = ((x & 0xCC) >> 2) | ((x & 0x33) << 2);
-    x = ((x & 0xAA) >> 1) | ((x & 0x55) << 1);
-    return Math.clz32((~x) & 0xFF) - 24;
+    b = ~(b & 0xFF) >>> 0;
+    // "b & -b" leaves only the least significant 1.
+    return 31 - Math.clz32(b & -b);
 }
 
 /**
