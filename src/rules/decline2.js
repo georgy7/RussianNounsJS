@@ -1,5 +1,6 @@
 import { getNounStem, sibilantVelarLetters } from "./_common.js";
 import { FEM, COM } from "../Gender.js";
+import { Stress } from "../StressDictionary.js";
 import { getIntGender } from "../Lemma.js";
 import { bincludes, vowels, vowelCount } from "../utils/alphabet.js";
 import { toLowerCaseRu } from "../utils/letterCase.js";
@@ -105,7 +106,7 @@ export function decline2(engine, lemma, caseNumber) {
                 return [stem + 'ой', stem + 'ою'];
             } else if (soft() ||
                     (hasChar('жшчщц', last(lcStem)) &&
-                        !(engine.sd.hasStressedEndingSingular(lemma, caseNumber).includes(true)))) {
+                        engine.sd.hasStressedEndingSingular(lemma, caseNumber) <= Stress.STEM)) {
                 if ('и' === last(lcHead)) {
                     return head + 'ей';
                 } else {

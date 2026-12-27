@@ -2,7 +2,76 @@ import { stressHashesA, stressHashesB } from "./settings/stressHashes.js";
 import { BloomFilter } from "./utils/bloom.js";
 import { Lemma, getIntGender } from "./Lemma.js";
 import { toCaseNumber } from "./Case.js";
-import { FEM, MASC, NEU, COM } from "./Gender.js";
+import { MASC } from "./Gender.js";
+
+/**
+ * The stress state of one case, as a 2-bit number.
+ *
+ * The scale answers the question "where is the stress, and how
+ * firmly": the higher the value, the stronger the stress on the
+ * ending. "b" (both variants used equally often) is indistinguishable
+ * from "s" in this code, so both map to STEM_MORE.
+ *
+ * @enum {number}
+ */
+export const Stress = Object.freeze({
+    /** No entry for the lemma (the old empty-array result). */
+    NO_DATA: -1,
+    /** 'S' - the stress is on the stem only, no stressed ending. */
+    STEM: 0,
+    /** 's' or 'b' - more often on the stem (both variants occur). */
+    STEM_MORE: 1,
+    /** 'e' - more often on the ending. */
+    ENDING_MORE: 2,
+    /** 'E' - the stress is on the ending only. */
+    ENDING: 3
+});
+
+// The legacy settings characters mapped to the states above.
+const _CHAR_STATE = { S: Stress.STEM, s: Stress.STEM_MORE,
+    b: Stress.STEM_MORE, e: Stress.ENDING_MORE, E: Stress.ENDING };
+
+// A lemma carries 13 case settings (7 singular, 6 plural); each is
+// 2 bits, so the whole record is one integer up to 0x3FFFFFF.
+const _CASES = 13;
+const _SETTINGS_MASK = 0x3FFFFFF;
+
+// The defaults for the masculine nouns that are stored only in the
+// hash sets (stressHashes.js), case by case: the former
+// 'SEESEEE' and 'SEEEEEE' strings.
+const _DEFAULT_A_SINGULAR = [0, 3, 3, 0, 3, 3, 3];
+const _DEFAULT_B_SINGULAR = [0, 3, 3, 3, 3, 3, 3];
+
+// The 1-based case number to the shift of its 2 bits: the nominative
+// singular occupies the two highest bits, and the prepositional
+// plural the two lowest.
+const _stateOf = (value, caseNumber) =>
+    (value >> (2 * (_CASES - caseNumber))) & 3;
+
+// Parse the legacy settings string ("SsbeE SsbeE" per part, 7 + 6
+// characters around a dash) into the settings integer.
+const _parseSettings = (settings) => {
+    const parts = settings.split('-');
+    let value = 0;
+
+    for (let part = 0; part < 2; part++) {
+        const len = (part === 0) ? 7 : 6;
+        const chars = parts[part];
+
+        if (typeof chars !== 'string' || chars.length !== len) {
+            throw new Error('Bad settings format.');
+        }
+        for (let i = 0; i < len; i++) {
+            const state = _CHAR_STATE[chars[i]];
+            if (state === undefined) {
+                throw new Error('Bad settings format.');
+            }
+            value |= state << (2 * (_CASES - 1 - part * 7 - i));
+        }
+    }
+
+    return value;
+};
 
 const stressBloomAB = (function () {
     const hashes = new BloomFilter();
@@ -47,42 +116,31 @@ export function createStressDictionary() {
         return _data.get(_key(flags & 0b11111, yoPosition, hash));
     };
 
-    const _toResult = ch => {
-        switch (ch) {
-            case 'E':
-                return [true];
-            case 'e':
-                return [true, false];
-            case 'b':
-            case 's':
-                return [false, true];
-            default:
-                return [false];
-        }
-    };
-
     return {
         /**
          * @param {RussianNouns.Lemma|Object} lemma
-         * @param {string} settings Settings string in format 1234567-123456.
-         * Before the dash — singular, after the dash — plural.
-         * The N-th character corresponds to the N-th case
+         * @param {number|string} settings Either the settings integer
+         * (0x000000 - 0x3FFFFFF: 13 cases, 2 bits each, the nominative
+         * singular in the two highest bits, the prepositional plural in
+         * the two lowest; the bits are the {@link RussianNouns.Stress}
+         * values), or the legacy settings string in the format
+         * 1234567-123456. Before the dash — singular, after the dash —
+         * plural. The N-th character corresponds to the N-th case
          * (1 — nominative, …, 7 — locative, the ordinal position in
-         * {@link RussianNouns.CASES}).
-         * Possible values for each character:
-         * S — stress only on the stem;
-         * s — more often on the stem;
-         * b — both variants used equally often ("b" means "both");
-         * e — more often on the ending;
-         * E — only on the ending.
+         * {@link RussianNouns.CASES}). Possible values for each
+         * character: S — stress only on the stem; s — more often on the
+         * stem; b — both variants used equally often ("b" means
+         * "both"); e — more often on the ending; E — only on the
+         * ending.
          * @throws {Error} If the value format is invalid.
          */
         put(lemma, settings) {
-            const parts = settings.split('-');
-            const bad = (part, len) => part.length !== len ||
-                part.split('').some(x => !'SsbeE'.includes(x));
+            const value = (typeof settings === 'number')
+                ? settings
+                : _parseSettings(settings);
 
-            if (parts.length !== 2 || bad(parts[0], 7) || bad(parts[1], 6)) {
+            if (value < 0 || value > _SETTINGS_MASK
+                    || value !== (value | 0)) {
                 throw new Error('Bad settings format.');
             }
 
@@ -93,11 +151,18 @@ export function createStressDictionary() {
                     _getYoPosition(lemmaObject),
                     lemmaObject._hash
                 ),
-                settings
+                value
             );
             _bloomFilter.addInteger(lemmaObject._hash);
         },
 
+        /**
+         * @param {RussianNouns.Lemma|Object} query
+         * @param {string|number} grCase
+         * @returns {number} The {@link RussianNouns.Stress} value of the
+         * requested case (0 - 3), or {@link Stress.NO_DATA} (-1) if the
+         * lemma has no entry.
+         */
         hasStressedEndingSingular(query, grCase) {
             if (_bloomFilter.hasInteger(query._hash)) {
                 const caseNumber = toCaseNumber(grCase);
@@ -105,22 +170,28 @@ export function createStressDictionary() {
                 if ((caseNumber >= 1) && (caseNumber <= 7)) {
                     const v = _getOne(query);
 
-                    if (v) {
-                        const singular = v.split('-')[0];
-                        return _toResult(singular[caseNumber - 1]);
+                    if (v !== undefined) {
+                        return _stateOf(v, caseNumber);
                     } else if (getIntGender(query) === MASC) {
                         if (stressHashesA.has(query._hash)) {
-                            return _toResult('SEESEEE'[caseNumber - 1]);
+                            return _DEFAULT_A_SINGULAR[caseNumber - 1];
                         } else if (stressHashesB.has(query._hash)) {
-                            return _toResult('SEEEEEE'[caseNumber - 1]);
+                            return _DEFAULT_B_SINGULAR[caseNumber - 1];
                         }
                     }
                 }
             }
 
-            return [];
+            return Stress.NO_DATA;
         },
 
+        /**
+         * @param {RussianNouns.Lemma|Object} query
+         * @param {string|number} grCase
+         * @returns {number} The {@link RussianNouns.Stress} value of the
+         * requested case (0 - 3), or {@link Stress.NO_DATA} (-1) if the
+         * lemma has no entry.
+         */
         hasStressedEndingPlural(query, grCase) {
             if (_bloomFilter.hasInteger(query._hash)) {
                 const caseNumber = toCaseNumber(grCase);
@@ -128,18 +199,17 @@ export function createStressDictionary() {
                 if (caseNumber >= 1 && caseNumber <= 6) {
                     const v = _getOne(query);
 
-                    if (v) {
-                        const plural = v.split('-')[1];
-                        return _toResult(plural[caseNumber - 1]);
+                    if (v !== undefined) {
+                        return _stateOf(v, caseNumber + 7);
                     } else if ((getIntGender(query) === MASC) &&
                             (stressHashesA.has(query._hash) ||
                                     (query.isAnimate() && stressHashesB.has(query._hash)))) {
-                        return _toResult('E');
+                        return Stress.ENDING;
                     }
                 }
             }
 
-            return [];
+            return Stress.NO_DATA;
         }
     };
 }

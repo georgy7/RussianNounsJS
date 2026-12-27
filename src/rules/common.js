@@ -1,4 +1,5 @@
 import { FEM, MASC, NEU, COM } from "../Gender.js";
+import { Stress } from "../StressDictionary.js";
 import { getIntGender } from "../Lemma.js";
 import { createReversedTrie, endsWithSuffix } from "../utils/trie.js";
 import { BloomFilter } from "../utils/bloom.js";
@@ -104,10 +105,14 @@ export function getStemDefault(word, lcWord, lcLastChar) {
     return getNounStem0(word, lcWord);
 }
 
-export function getStemK(word, lcWord, stressedEnding) {
-    if ((word.length >= 4) && 
-        (endsWithAny(lcWord, ['рёк', 'нёк', 'лёк']) && stressedEnding !== false)
+export function getStemK(word, lcWord, stressState) {
+    if ((word.length >= 4) &&
+        (endsWithAny(lcWord, ['рёк', 'нёк', 'лёк']) &&
+            (stressState < Stress.STEM || stressState >= Stress.ENDING_MORE))
     ) {
+        // The -ьк stem is used unless the stress is known to be on the
+        // stem ('S' or 's'/'b'); with no entry at all (NO_DATA) the rule
+        // still applies (the traditional behavior).
         return dropLast(word, 2) + 'ьк';
     } else if (lcWord.endsWith('ёк') && bincludes(vowels, charFromEnd(lcWord, 3))) {
         return dropLast(word, 2) + 'йк';
@@ -152,10 +157,16 @@ export function hasMobileVowel(lemma, lcWord, lcLastBit) {
         );
 }
 
-export function getNounStem(lemma, lcWord, stressedEnding) {
+export function getNounStem(lemma, lcWord, stressState) {
     const word = lemma.text();
     const lcLastChar = last(lcWord);
     const lcLastBit = lcBit(lcLastChar);
+
+    // A missing state argument (the callers that do not consult the
+    // stress dictionary at all) behaves as NO_DATA.
+    if (stressState === undefined) {
+        stressState = Stress.NO_DATA;
+    }
 
     let result;
 
@@ -163,7 +174,7 @@ export function getNounStem(lemma, lcWord, stressedEnding) {
         if ((vowels | 512) & lcLastBit) {   // vowels + й
             result = getStemDefault(word, lcWord, lcLastChar);
         } else if ('к' === lcLastChar) {
-            result = getStemK(word, lcWord, stressedEnding);
+            result = getStemK(word, lcWord, stressState);
         } else if ('ь' === lcLastChar) {
             result = getStemSoftSign(lemma, word, lcWord);
         } else if (['лёд', 'лед', 'лён'].includes(lcWord) ||
@@ -278,12 +289,30 @@ export function isMobileOWord(lcWord) {
  * Therefore, with a stressed ending, the letter YO must disappear from the word stem.
  * This function prepares several variants of the word stem, depending on stress.
  *
- * @param {Array} stressedEnding Boolean values indicating a stressed ending
+ * @param {number} stressState The 2-bit stress state of the requested
+ * case (StressDictionary.Stress value, or NO_DATA)
  * @param {string} stem Word stem (may contain ё)
  * @param {function} transform Post-processing function for the resulting strings (takes a stressed ending flag as the second argument)
- * @return {Array} List of stress-dependent stems — in the same order as the boolean values in the arguments
+ * @return {Array} List of stress-dependent stems — one per variant,
+ * the stressed-ending variants first for the 'e'/'E' states
  */
-export function stemsByStress(stressedEnding, stem, transform) {
-    const stressList = stressedEnding.length ? stressedEnding : [false];
-    return stressList.map(ending => ending ? transform(unYo(stem), ending) : transform(stem, ending));
+export function stemsByStress(stressState, stem, transform) {
+    // One or two variants, depending on the 2-bit stress state of the
+    // requested case (StressDictionary.Stress, or NO_DATA): a variant
+    // with the stressed ending takes the unYo() stem (the stem-stressed
+    // spelling would put the stress on the wrong part of the word), and
+    // the per-variant boolean tells the transform which ending to pick.
+    // unYo() is computed only when a stressed-ending variant exists.
+
+    switch (stressState) {
+        case Stress.ENDING: // 'E': the stressed ending only
+            return [transform(unYo(stem), true)];
+        case Stress.ENDING_MORE: // 'e': the stressed ending first
+            return [transform(unYo(stem), true), transform(stem, false)];
+        case Stress.STEM_MORE: // 's'/'b': the stem-stressed variant first
+            return [transform(stem, false), transform(unYo(stem), true)];
+        case Stress.STEM:
+        default: // 'S' or NO_DATA: the stem-stressed variant only
+            return [transform(stem, false)];
+    }
 }

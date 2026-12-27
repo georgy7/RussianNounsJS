@@ -1,4 +1,5 @@
 import { FEM, MASC, NEU, COM } from "../Gender.js";
+import { Stress } from "../StressDictionary.js";
 import { getNounStem, isMobileOWord, ogoEndings, ogoEndings2, ogoEndings3, egoEndings, cStem, stemsByStress } from "./_common.js";
 import { decline0 } from "./decline0.js";
 import { decline2 } from "./decline2.js";
@@ -69,9 +70,9 @@ export function decline1(engine, lemma, caseNumber) {
 
     const lcLastChar = last(lcWord);
 
-    const stressedEndings = engine.sd.hasStressedEndingSingular(lemma, caseNumber);
+    const stressState = engine.sd.hasStressedEndingSingular(lemma, caseNumber);
 
-    let stem = getNounStem(lemma, lcWord, stressedEndings[0]);
+    let stem = getNounStem(lemma, lcWord, stressState);
     let head = init(word);
 
     const half = isHalfCompound(lcWord);
@@ -124,7 +125,7 @@ export function decline1(engine, lemma, caseNumber) {
                 wordForms.push(init(word) + upperLike('ю', last(word)));
             }
         } else {
-            wordForms = wordForms.concat(stemsByStress(stressedEndings, stem, s => s + upperLike('у', last(s))));
+            wordForms = wordForms.concat(stemsByStress(stressState, stem, s => s + upperLike('у', last(s))));
         }
         return wordForms;
     }
@@ -196,7 +197,7 @@ export function decline1(engine, lemma, caseNumber) {
             if (lemma.isASurname() || (lcStem.indexOf('ё') === -1)) {
                 wordForms = [stem + 'а'];
             } else {
-                wordForms = stemsByStress(stressedEndings, stem, s => s + 'а');
+                wordForms = stemsByStress(stressState, stem, s => s + 'а');
             }
             return addUForm(wordForms);
 
@@ -246,7 +247,7 @@ export function decline1(engine, lemma, caseNumber) {
             if (lemma.isASurname() || (lcStem.indexOf('ё') === -1)) {
                 return stem + 'у';
             }
-            return stemsByStress(stressedEndings, stem, s => s + 'у');
+            return stemsByStress(stressState, stem, s => s + 'у');
 
         case ACC:
             if (surnameOkEk) {
@@ -307,7 +308,7 @@ export function decline1(engine, lemma, caseNumber) {
                     break;
 
                 case 'ц':
-                    return stemsByStress(stressedEndings, word, (w, b) =>
+                    return stemsByStress(stressState, word, (w, b) =>
                         b ? (cStem(w, lemma) + 'цом') : (cStem(w, lemma) + 'цем'));
 
                 case 'к':
@@ -334,12 +335,12 @@ export function decline1(engine, lemma, caseNumber) {
                     && lcWord.endsWith('ч') && !lcWord.endsWith('вич')) {
                     return stem + 'ом';
                 }
-                return stemsByStress(stressedEndings, stem, (s, b) =>
+                return stemsByStress(stressState, stem, (s, b) =>
                     b ? (s + 'ом') : (s + 'ем'));
             } else if (lemma.isASurname() || (lcStem.indexOf('ё') === -1)) {
                 return stem + 'ом';
             }
-            return stemsByStress(stressedEndings, stem, s => s + 'ом');
+            return stemsByStress(stressState, stem, s => s + 'ом');
 
         case LOC:
             if ('полпути' === lcWord) {
@@ -410,7 +411,7 @@ export function decline1(engine, lemma, caseNumber) {
             if (lemma.isASurname() || (lcStem.indexOf('ё') === -1)) {
                 return stem + 'е';
             }
-            return stemsByStress(stressedEndings, stem, s => s + 'е');
+            return stemsByStress(stressState, stem, s => s + 'е');
     }
 }
 

@@ -14,6 +14,7 @@
  */
 
 import { FEM, MASC, NEU, COM } from '../Gender.js';
+import { Stress } from '../StressDictionary.js';
 import { getIntGender } from '../Lemma.js';
 import { getNounStem, isMobileOWord, egoEndings, egoSoftTree, cStem, stemsByStress, sibilantVelarLetters } from './_common.js';
 import { softD1, isAdjectiveLike } from './_decline1.js';
@@ -83,17 +84,23 @@ const reYo = (str, lowerCaseString) => {
  * @returns {Array<string>}
  */
 function yoStem(engine, lemma, stem, lcStem, f) {
-    const stressedStem = engine.sd
-        .hasStressedEndingPlural(lemma, NOMINATIVE).map(x => !x);
+    const stressState = engine.sd.hasStressedEndingPlural(lemma, NOMINATIVE);
+    // The stem-stressed variant (reYo for a single е/ё, the plain stem
+    // otherwise) and the stressed-ending variant (unYo, е).
+    const yo = () => (singleEYo(lcStem) ? f(reYo(stem, lcStem)) : f(stem));
 
-    if (!stressedStem.length) {
-        return [f(stem)];
+    switch (stressState) {
+        case Stress.STEM_MORE: // 's'/'b': both variants, stem-stressed first
+            return [yo(), f(unYo(stem))];
+        case Stress.ENDING_MORE: // 'e': both variants, stressed ending first
+            return [f(unYo(stem)), yo()];
+        case Stress.ENDING: // 'E': the stressed ending only
+            return [f(unYo(stem))];
+        case Stress.STEM: // 'S': the stem-stressed variant only
+            return [yo()];
+        default: // NO_DATA: the plain stem
+            return [f(stem)];
     }
-
-    return stressedStem.map(b => b
-        ? (singleEYo(lcStem) ? f(reYo(stem, lcStem)) : f(stem))
-        : f(unYo(stem))
-    );
 }
 
 // ============================================================
@@ -107,7 +114,8 @@ function yoStem(engine, lemma, stem, lcStem, f) {
  * @param {string} stem - Noun stem
  * @param {string} lcStem - Lowercase stem
  * @param {string} lcWord - Lowercase word
- * @param {Array} stressedEnding - Stress pattern
+ * @param {number} stressedEnding - The plural-nominative stress state
+ * (StressDictionary.Stress value, or NO_DATA)
  * @param {string} simpleFirstPart - Simplified first part of stem
  * @returns {string[]}
  */
@@ -173,7 +181,7 @@ export function pluralize(engine, lemma) {
         .hasStressedEndingPlural(lemma, NOMINATIVE);
 
     // Step 2: Get the noun stem
-    const stem = getNounStem(lemma, lcWord, stressedEnding[0]);
+    const stem = getNounStem(lemma, lcWord, stressedEnding);
     const lcStem = toLowerCaseRu(stem);
 
     // Step 3: Handle special cases first
@@ -317,7 +325,7 @@ function pluralizeDeclension1(engine, lemma, word, lcWord, stem, lcStem,
 
             if (softD1(lcWord)) {
                 result.push(...yoStem(engine, lemma, stem, lcStem, s => s + 'я'));
-            } else if (stressedEnding.includes(true)) {
+            } else if (stressedEnding > Stress.STEM) {
                 result.push(unYo(stem) + 'а');
             } else {
                 result.push(stem + 'а');

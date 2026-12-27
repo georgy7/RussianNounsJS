@@ -1,4 +1,5 @@
 import { FEM, MASC, NEU, COM } from "../Gender.js";
+import { Stress } from "../StressDictionary.js";
 import { getIntGender } from "../Lemma.js";
 import { getNounStem0, egoSoftTree } from "./_common.js";
 import { surnameType1 } from "./_names.js";
@@ -133,7 +134,7 @@ export function declinePlural(engine, lemma, caseNumber, plural) {
 
         if (endsWithSuffix(lcPlural, SOFT_ENDINGS_TRIE)) {
             return init(plural) + stemEndings[0];
-        } else if (engine.sd.hasStressedEndingPlural(lemma, caseNumber).includes(true)) {
+        } else if (engine.sd.hasStressedEndingPlural(lemma, caseNumber) > Stress.STEM) {
             return unYo(stem) + stemEndings[1];
         } else {
             return stem + stemEndings[1];
@@ -157,7 +158,7 @@ export function declinePlural(engine, lemma, caseNumber, plural) {
                 lcStem === 'зл'
             ) || (
                 endsWithAny(lcPlural, GENITIVE_STRESS_DEPENDENT) &&
-                engine.sd.hasStressedEndingPlural(lemma, caseNumber).includes(true)
+                engine.sd.hasStressedEndingPlural(lemma, caseNumber) > Stress.STEM
             )) {
                 const end = last(stem);
                 return init(stem) + upperLike('о', end) + end;
@@ -331,7 +332,7 @@ export function declinePlural(engine, lemma, caseNumber, plural) {
         }
 
         if (endsInYiIi(lcPlural)) {
-            if (engine.sd.hasStressedEndingSingular(lemma, caseNumber).includes(true)) {
+            if (engine.sd.hasStressedEndingSingular(lemma, caseNumber) > Stress.STEM) {
                 return dropLast(plural, 2) + 'ей';
             } else {
                 return dropLast(plural, 2) + 'ий';
