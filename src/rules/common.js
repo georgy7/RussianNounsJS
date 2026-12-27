@@ -1,5 +1,5 @@
 import { FEM, MASC, NEU, COM } from "../Gender.js";
-import { Stress } from "../StressDictionary.js";
+import { NO_DATA, STEM, STEM_MORE, ENDING_MORE, ENDING } from "../StressDictionary.js";
 import { getIntGender } from "../Lemma.js";
 import { createReversedTrie, endsWithSuffix } from "../utils/trie.js";
 import { BloomFilter } from "../utils/bloom.js";
@@ -108,7 +108,7 @@ export function getStemDefault(word, lcWord, lcLastChar) {
 export function getStemK(word, lcWord, stressState) {
     if ((word.length >= 4) &&
         (endsWithAny(lcWord, ['рёк', 'нёк', 'лёк']) &&
-            (stressState === Stress.NO_DATA || stressState >= Stress.ENDING_MORE))
+            (stressState === NO_DATA || stressState >= ENDING_MORE))
     ) {
         return dropLast(word, 2) + 'ьк';
     } else if (lcWord.endsWith('ёк') && bincludes(vowels, charFromEnd(lcWord, 3))) {
@@ -160,7 +160,7 @@ export function getNounStem(lemma, lcWord, stressState) {
     const lcLastBit = lcBit(lcLastChar);
 
     if (stressState === undefined) {
-        stressState = Stress.NO_DATA;
+        stressState = NO_DATA;
     }
 
     let result;
@@ -300,13 +300,13 @@ export function stemsByStress(stressState, stem, transform) {
     // unYo() is computed only when a stressed-ending variant exists.
 
     switch (stressState) {
-        case Stress.ENDING: // 'E': the stressed ending only
+        case ENDING: // 'E': the stressed ending only
             return [transform(unYo(stem), true)];
-        case Stress.ENDING_MORE: // 'e': the stressed ending first
+        case ENDING_MORE: // 'e': the stressed ending first
             return [transform(unYo(stem), true), transform(stem, false)];
-        case Stress.STEM_MORE: // 's'/'b': the stem-stressed variant first
+        case STEM_MORE: // 's'/'b': the stem-stressed variant first
             return [transform(stem, false), transform(unYo(stem), true)];
-        case Stress.STEM:
+        case STEM:
         default: // 'S' or NO_DATA: the stem-stressed variant only
             return [transform(stem, false)];
     }

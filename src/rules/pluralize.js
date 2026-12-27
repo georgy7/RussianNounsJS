@@ -14,7 +14,7 @@
  */
 
 import { FEM, MASC, NEU, COM } from '../Gender.js';
-import { Stress } from '../StressDictionary.js';
+import { STEM, STEM_MORE, ENDING_MORE, ENDING } from '../StressDictionary.js';
 import { getIntGender } from '../Lemma.js';
 import { getNounStem, isMobileOWord, egoEndings, egoSoftTree, cStem, stemsByStress, sibilantVelarLetters } from './_common.js';
 import { softD1, isAdjectiveLike } from './_decline1.js';
@@ -90,13 +90,13 @@ function yoStem(engine, lemma, stem, lcStem, f) {
     const yo = () => (singleEYo(lcStem) ? f(reYo(stem, lcStem)) : f(stem));
 
     switch (stressState) {
-        case Stress.STEM_MORE: // 's'/'b': both variants, stem-stressed first
+        case STEM_MORE: // 's'/'b': both variants, stem-stressed first
             return [yo(), f(unYo(stem))];
-        case Stress.ENDING_MORE: // 'e': both variants, stressed ending first
+        case ENDING_MORE: // 'e': both variants, stressed ending first
             return [f(unYo(stem)), yo()];
-        case Stress.ENDING: // 'E': the stressed ending only
+        case ENDING: // 'E': the stressed ending only
             return [f(unYo(stem))];
-        case Stress.STEM: // 'S': the stem-stressed variant only
+        case STEM: // 'S': the stem-stressed variant only
             return [yo()];
         default: // NO_DATA: the plain stem
             return [f(stem)];
@@ -325,7 +325,7 @@ function pluralizeDeclension1(engine, lemma, word, lcWord, stem, lcStem,
 
             if (softD1(lcWord)) {
                 result.push(...yoStem(engine, lemma, stem, lcStem, s => s + 'я'));
-            } else if (stressedEnding > Stress.STEM) {
+            } else if (stressedEnding > STEM) {
                 result.push(unYo(stem) + 'а');
             } else {
                 result.push(stem + 'а');

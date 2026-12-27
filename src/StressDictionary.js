@@ -12,24 +12,34 @@ import { MASC } from "./Gender.js";
  * ending. "b" (both variants used equally often) is indistinguishable
  * from "s" in this code, so both map to STEM_MORE.
  *
+ * The library code uses the named constants below directly (they are
+ * internal, and get folded into literals by the minifier); the public
+ * API exposes the same values gathered in the Stress object.
+ */
+
+/** No entry for the lemma (the old empty-array result). */
+export const NO_DATA = -1;
+/** 'S' - the stress is on the stem only, no stressed ending. */
+export const STEM = 0;
+/** 's' or 'b' - more often on the stem (both variants occur). */
+export const STEM_MORE = 1;
+/** 'e' - more often on the ending. */
+export const ENDING_MORE = 2;
+/** 'E' - the stress is on the ending only. */
+export const ENDING = 3;
+
+/**
+ * The stress states, as exposed by the public API.
+ *
  * @enum {number}
  */
 export const Stress = Object.freeze({
-    /** No entry for the lemma (the old empty-array result). */
-    NO_DATA: -1,
-    /** 'S' - the stress is on the stem only, no stressed ending. */
-    STEM: 0,
-    /** 's' or 'b' - more often on the stem (both variants occur). */
-    STEM_MORE: 1,
-    /** 'e' - more often on the ending. */
-    ENDING_MORE: 2,
-    /** 'E' - the stress is on the ending only. */
-    ENDING: 3
+    NO_DATA, STEM, STEM_MORE, ENDING_MORE, ENDING
 });
 
 // The legacy settings characters mapped to the states above.
-const _CHAR_STATE = { S: Stress.STEM, s: Stress.STEM_MORE,
-    b: Stress.STEM_MORE, e: Stress.ENDING_MORE, E: Stress.ENDING };
+const _CHAR_STATE = { S: STEM, s: STEM_MORE,
+    b: STEM_MORE, e: ENDING_MORE, E: ENDING };
 
 // A lemma carries 13 case settings (7 singular, 6 plural); each is
 // 2 bits, so the whole record is one integer up to 0x3FFFFFF.
@@ -168,15 +178,15 @@ export function createStressDictionary() {
                         return _stateOf(v, caseNumber);
                     } else if (getIntGender(query) === MASC) {
                         if (stressHashesA.has(query._hash)) {
-                            return ((0b11101100 >> caseNumber) & 1) * Stress.ENDING;    // SEESEEE
+                            return ((0b11101100 >> caseNumber) & 1) * ENDING;    // SEESEEE
                         } else if (stressHashesB.has(query._hash)) {
-                            return ((0b11111100 >> caseNumber) & 1) * Stress.ENDING;    // SEEEEEE
+                            return ((0b11111100 >> caseNumber) & 1) * ENDING;    // SEEEEEE
                         }
                     }
                 }
             }
 
-            return Stress.NO_DATA;
+            return NO_DATA;
         },
 
         /**
@@ -198,12 +208,12 @@ export function createStressDictionary() {
                     } else if ((getIntGender(query) === MASC) &&
                             (stressHashesA.has(query._hash) ||
                                     (query.isAnimate() && stressHashesB.has(query._hash)))) {
-                        return Stress.ENDING;
+                        return ENDING;
                     }
                 }
             }
 
-            return Stress.NO_DATA;
+            return NO_DATA;
         }
     };
 }

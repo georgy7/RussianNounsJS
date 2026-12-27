@@ -1,5 +1,4 @@
 import { FEM, MASC, NEU, COM } from "../Gender.js";
-import { Stress } from "../StressDictionary.js";
 import { getNounStem, isMobileOWord, ogoEndings, ogoEndings2, ogoEndings3, egoEndings, cStem, stemsByStress } from "./_common.js";
 import { decline0 } from "./decline0.js";
 import { decline2 } from "./decline2.js";
