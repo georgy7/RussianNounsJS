@@ -7,7 +7,7 @@ import { decline2 } from "./rules/decline2.js";
 import { decline3 } from "./rules/decline3.js";
 import { pluralize } from "./rules/pluralize.js";
 import { declinePlural } from "./rules/_declinePlural.js";
-import { locativeDictionary, toLocativeDictionaryKey } from "./settings/locativeDictionary.js";
+import { getLocativeConfigs, toLocativeDictionaryKey } from "./settings/_locativeDictionary.js";
 import { hyphenPartExceptions_TRIE } from "./settings/_nameExceptions.js";
 import { endsWithSuffix } from "./utils/trie.js";
 import { LocativeForm, extractPreposition, extractDeclensionType, extractAttributes } from "./LocativeForm.js";
@@ -90,7 +90,7 @@ export class Engine {
         const declension = o.getDeclension();
 
         if ((declension >= 0) && (declension <= 3)) {
-            const configs = locativeDictionary.get(toLocativeDictionaryKey(o));
+            const configs = getLocativeConfigs(toLocativeDictionaryKey(o));
             if (configs instanceof Array) {
                 return configs.map(config => new LocativeForm(
                     extractPreposition(config),

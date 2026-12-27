@@ -9,7 +9,7 @@ import { unique } from "../utils/lists.js";
 import { bincludes, consonants, vowelCount, letterMask, LOWERCASE_A, LOWERCASE_YO } from "../utils/alphabet.js";
 import { toLowerCaseRu, upperLike } from "../utils/letterCase.js";
 import { init, last, takeLast, charFromEnd, hasChar, charCodeIndex, endsWithAny, unYo } from "../utils/strings.js";
-import { locativeDictionary, toLocativeDictionaryKey } from "../settings/locativeDictionary.js";
+import { getLocativeConfigs, toLocativeDictionaryKey } from "../settings/_locativeDictionary.js";
 import { BloomFilter, bloomHasBytes } from "../utils/bloom.js";
 import { uFormTrie, uFormBloom } from "../settings/_uForm.js";
 import { DATA } from "../settings/_data.js";
@@ -346,7 +346,7 @@ export function decline1(engine, lemma, caseNumber) {
                 return word;
             }
 
-            const locativeConfigs = locativeDictionary.get(toLocativeDictionaryKey(lemma));
+            const locativeConfigs = getLocativeConfigs(toLocativeDictionaryKey(lemma));
             if (locativeConfigs) {
                 const declensionTypes = unique(locativeConfigs.map(x => extractDeclensionType(x)));
                 return declensionTypes.map(dType => toLocativeSingular1(engine, lemma, dType));
