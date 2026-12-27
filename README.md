@@ -55,8 +55,11 @@ The module itself and its import statement stay the same.
 
 ### Espuino
 
-Upload to the Storage `polyfills.js`, `RussianNouns.espruino.js` and `russian-nouns-data.bin`
-(settings that are read directly from storage, without consuming RAM).
+Upload to the Storage:
+
+* `polyfills.js`;
+* `RussianNouns.espruino.js`;
+* `russian-nouns-data.bin` (settings that are read directly from storage, without consuming RAM).
 
 Then, you can load the library like this:
 
@@ -267,7 +270,8 @@ rne.decline({ text: 'Фомич', gender: Gender.MASCULINE, patronymic: true }, 
 
 ## Limitations
 
-This library does not prevent you from misusing [singularia tantum](https://en.wikipedia.org/wiki/Plurale_tantum#Singulare_tantum).
+1. This library cannot automatically recognize grammatical gender.
+2. This library does not prevent you from misusing [singularia tantum](https://en.wikipedia.org/wiki/Plurale_tantum#Singulare_tantum).
 
 ## References
 - Современный русский язык. Морфология : Учебное пособие

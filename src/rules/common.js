@@ -108,11 +108,8 @@ export function getStemDefault(word, lcWord, lcLastChar) {
 export function getStemK(word, lcWord, stressState) {
     if ((word.length >= 4) &&
         (endsWithAny(lcWord, ['рёк', 'нёк', 'лёк']) &&
-            (stressState < Stress.STEM || stressState >= Stress.ENDING_MORE))
+            (stressState === Stress.NO_DATA || stressState >= Stress.ENDING_MORE))
     ) {
-        // The -ьк stem is used unless the stress is known to be on the
-        // stem ('S' or 's'/'b'); with no entry at all (NO_DATA) the rule
-        // still applies (the traditional behavior).
         return dropLast(word, 2) + 'ьк';
     } else if (lcWord.endsWith('ёк') && bincludes(vowels, charFromEnd(lcWord, 3))) {
         return dropLast(word, 2) + 'йк';
@@ -162,8 +159,6 @@ export function getNounStem(lemma, lcWord, stressState) {
     const lcLastChar = last(lcWord);
     const lcLastBit = lcBit(lcLastChar);
 
-    // A missing state argument (the callers that do not consult the
-    // stress dictionary at all) behaves as NO_DATA.
     if (stressState === undefined) {
         stressState = Stress.NO_DATA;
     }

@@ -36,12 +36,6 @@ const _CHAR_STATE = { S: Stress.STEM, s: Stress.STEM_MORE,
 const _CASES = 13;
 const _SETTINGS_MASK = 0x3FFFFFF;
 
-// The defaults for the masculine nouns that are stored only in the
-// hash sets (stressHashes.js), case by case: the former
-// 'SEESEEE' and 'SEEEEEE' strings.
-const _DEFAULT_A_SINGULAR = [0, 3, 3, 0, 3, 3, 3];
-const _DEFAULT_B_SINGULAR = [0, 3, 3, 3, 3, 3, 3];
-
 // The 1-based case number to the shift of its 2 bits: the nominative
 // singular occupies the two highest bits, and the prepositional
 // plural the two lowest.
@@ -174,9 +168,9 @@ export function createStressDictionary() {
                         return _stateOf(v, caseNumber);
                     } else if (getIntGender(query) === MASC) {
                         if (stressHashesA.has(query._hash)) {
-                            return _DEFAULT_A_SINGULAR[caseNumber - 1];
+                            return ((0b11101100 >> caseNumber) & 1) * Stress.ENDING;    // SEESEEE
                         } else if (stressHashesB.has(query._hash)) {
-                            return _DEFAULT_B_SINGULAR[caseNumber - 1];
+                            return ((0b11111100 >> caseNumber) & 1) * Stress.ENDING;    // SEEEEEE
                         }
                     }
                 }
