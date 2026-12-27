@@ -31,7 +31,7 @@ const getPlugins = (babelConfig, legacy) => [
   })
 ];
 
-export default [
+const configs = [
   {
     input: 'src/index.js',
     output: {
@@ -133,3 +133,20 @@ export default [
   }
 ];
 
+export default function() {
+    const target = process.env.TARGET;
+
+    if ('espruino' === target) {
+        const ext = '.es5.js';
+        const newExt = '.espruino.js';
+
+        let config = configs.find(x => x['output']['file'].endsWith(ext));
+
+        let fn = config['output']['file'];
+        config['output']['file'] = fn.substring(0, fn.length - ext.length) + newExt;
+
+        return [config];
+    }
+
+    return configs;
+}

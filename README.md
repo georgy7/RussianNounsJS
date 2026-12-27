@@ -53,6 +53,37 @@ npm i --save russian-nouns-js@next
 
 The module itself and its import statement stay the same.
 
+### Espuino
+
+Upload to the Storage `polyfills.js`, `RussianNouns.espruino.js` and `russian-nouns-data.bin`
+(settings that are read directly from storage, without consuming RAM).
+
+Then, you can load the library like this:
+
+```
+const storage = require("Storage");
+eval(storage.read('polyfills.js'));
+
+const RussianNouns = require('RussianNouns.espruino.js');
+```
+
+The Espruino build supports only the single-byte encoding [Windows-1251](https://en.wikipedia.org/wiki/Windows-1251).
+
+```
+var Gender = RussianNouns.Gender;
+var Case = RussianNouns.Case;
+var Lemma = RussianNouns.Lemma;
+
+var rne = new RussianNouns.Engine();
+
+var mountain = RussianNouns.createLemma({
+        text: '\xE3\xEE\xF0\xE0',
+        gender: Gender.FEMININE
+    });
+
+console.log(rne.decline(mountain, 5));
+```
+
 ## Usage
 
 ### The basics

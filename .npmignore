@@ -6,7 +6,9 @@ opencorpora-testing/
 changelog.md
 CHANGELOG.md
 CONTRIBUTING.RU.md
-RussianNouns.min.js
-RussianNouns-es5.js
-RussianNouns-es5.min.js
 .travis.yml
+
+dist/*.es5.js
+dist/*.espruino.js
+dist/*.bin
+dist/*.tmp

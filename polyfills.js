@@ -2,19 +2,10 @@
 //
 // Every implementation below is plain ES5 (var / function / prototype),
 // so the file parses and runs in every target engine: Espruino 2v29,
-// Duktape, MuJS, QuickJS. Each polyfill is installed only when the
-// feature is missing, so modern engines (QuickJS, Node) keep their
-// native implementations.
+// Duktape, MuJS, QuickJS.
 //
-// The set is exactly what the library needs - nothing more (see the
-// comments per polyfill). This file is the source of truth: the
-// webdemo test channels (runEspruinoCorpora.sh / runEngines.sh) use
-// the same file copied into webdemo. It is NOT part of the library
-// build; it is loaded before the ES5 build in 8-bit / minimal engines.
-// Node and QuickJS do not need it at all.
+// The set is exactly what the library needs - nothing more.
 
-// Object.freeze - the library freezes its exported constants at load
-// time (Espruino 2v29 has no Object.freeze).
 if (typeof Object.freeze !== 'function') {
     Object.freeze = function (x) { return x; };
 }
@@ -46,9 +37,8 @@ if (typeof Object.values !== 'function') {
     };
 }
 
-// Set - the library keeps word sets (mobile-vowel words, stable-o
-// words, u-form words, ...): constructor from an array, add, has,
-// forEach. (Absent in Duktape, MuJS, Espruino 2v29.)
+// Set - the library keeps word sets.
+// Absent in Duktape, MuJS, Espruino 2v29.
 if (typeof Set !== 'function') {
     var Set = function (iterable) {
         this._a = [];
@@ -74,12 +64,8 @@ if (typeof Set !== 'function') {
     });
 }
 
-// Map - the library uses it in three places, all with INTEGER keys:
-// the reversed-suffix trie (keys are charCodeAt values), the stress
-// dictionary (integer keys up to 2^49) and the locative dictionary
-// (integer keys up to 2^49). A sparse object stores all of them; a
-// string key is never passed in. (Absent in Duktape, MuJS, Espruino
-// 2v29.)
+// Map - the library uses it with INTEGER keys.
+// Absent in Duktape, MuJS, Espruino 2v29.
 if (typeof Map !== 'function') {
     var Map = function () {
         this._m = {};
@@ -102,10 +88,8 @@ if (typeof Map !== 'function') {
     });
 }
 
-// Uint8Array - the build-time prepacked suffix-trie data (and the
-// run-time trie builder in the tests) is a byte array; MuJS has no
-// typed arrays at all, so a read-only stand-in is enough (the tries
-// are never written to after creation).
+// Uint8Array - the build-time prepacked suffix-trie data is a byte array;
+// MuJS has no typed arrays at all, so a read-only stand-in is enough.
 if (typeof Uint8Array !== 'function') {
     var Uint8Array = function (source) {
         if (typeof source === 'number') {
@@ -119,9 +103,8 @@ if (typeof Uint8Array !== 'function') {
     };
 }
 
-// Uint8ClampedArray - the library's Bloom filter uses only
-// new Uint8ClampedArray(length), numeric index access and
-// Uint8ClampedArray.from for cloning.
+// The library's Bloom filter uses only Uint8ClampedArray(length),
+// numeric index access and Uint8ClampedArray.from for cloning.
 if (typeof Uint8ClampedArray !== 'function') {
     // MuJS has no typed arrays at all: a plain object with numeric
     // index access is enough for the Bloom filter (unset bytes read as
@@ -150,10 +133,7 @@ if (typeof Uint8ClampedArray !== 'function') {
     };
 }
 
-// String.prototype.replaceAll - Espruino 2v29 has no replaceAll. Every
-// use in this codebase replaces a plain substring; implement it via
-// split/join (a RegExp search value is rejected rather than
-// half-supported).
+// Espruino 2v29 has no replaceAll.
 if (typeof String.prototype.replaceAll !== 'function') {
     String.prototype.replaceAll = function (search, replace) {
         if (search instanceof RegExp) {
@@ -163,9 +143,7 @@ if (typeof String.prototype.replaceAll !== 'function') {
     };
 }
 
-// Array.prototype.includes - the library uses it on form lists
-// (Duktape and MuJS have no ES7 Array methods; the String variants
-// below are the ES6 ones).
+// Duktape and MuJS have no ES7 Array methods.
 if (typeof Array.prototype.includes !== 'function') {
     Array.prototype.includes = function (search, fromIndex) {
         var len = this.length;
@@ -206,6 +184,7 @@ if (typeof String.prototype.endsWith !== 'function') {
         return this.substring(end - search.length, end) === search;
     };
 }
+
 // Math.clz32 is ES6, missing in muJS; a branchy leading-zero count
 // (no tables) is enough for the trie descent.
 if (typeof Math.clz32 !== 'function') {
