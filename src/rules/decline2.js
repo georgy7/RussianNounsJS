@@ -106,7 +106,9 @@ export function decline2(engine, lemma, caseNumber) {
                 return [stem + 'ой', stem + 'ою'];
             } else if (soft() ||
                     (hasChar('жшчщц', last(lcStem)) &&
-                        engine.sd.hasStressedEndingSingular(lemma, caseNumber) < STEM)) {
+                        // 'ey/eu' requires the stress not on the ending:
+                        // NO_DATA (-1) and STEM (0) both mean that.
+                        engine.sd.hasStressedEndingSingular(lemma, caseNumber) <= STEM)) {
                 if ('и' === last(lcHead)) {
                     return head + 'ей';
                 } else {
