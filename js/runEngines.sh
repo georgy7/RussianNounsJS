@@ -108,6 +108,12 @@ build_letter() {
         python3 "$HERE/corporaPredecode.py" "$src" "$count" "$OUTDIR" "letter_${letter}" "${rowbase_of_letter[$letter]}" > /dev/null
     fi
     local file="$OUTDIR/letter_${letter}.js"
+
+    if [ ! -f "$HERE/dist/RussianNouns.es5.js" ]; then
+        echo "Could not find RussianNouns.es5.js"
+        exit 1
+    fi
+
     # rebuild if any input is newer
     local inputs="$HERE/polyfills.js $HERE/dist/RussianNouns.es5.js \
 $HERE/zaliznyakPrepositional.js $HERE/mostFrequent.json \
