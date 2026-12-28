@@ -1,21 +1,30 @@
 #!/usr/bin/env node
 /**
- * formatHexArray.js - the post-build cosmetic step: the hex chunk
- * array (settings/_data.js, merged into every build by
- * scripts/prebuildTries.js) ends up on one line of about 14k
+ * formatHexArray.js - the post-build cosmetic step for the dist
+ * builds (cjs, mjs, umd, es5).
+ *
+ * The blob chunk array (settings/_data.js, merged into every build
+ * by scripts/prebuildTries.js) ends up on one line of about 14k
  * characters (terser keeps the array literal together), and lines of
- * that length make text editors sluggish. This splits the array into
- * one line per chunk (512 chars, see the HEX_CHUNK constant of the
- * generator).
+ * that length make text editors sluggish (xed stutters on them). By
+ * default this splits the array into one line per chunk (512 chars;
+ * see the HEX_CHUNK constant of the generator).
+ *
+ * The inserted line breaks shift the generated-line numbers for
+ * everything after the blob line, so the source maps would no longer
+ * be correct: after the splitting, the .map files are removed. To
+ * keep them (for profiling/debugging in the browser, where they do
+ * pay off), run the build with DEBUG=1 - the splitting is skipped
+ * and the maps are left in place:
+ *
+ *     npm run build        # the release builds, no .map files
+ *     DEBUG=1 npm run build  # debuggable builds with valid .map files
  *
  * It runs after rollup and before scripts/buildRusNouns.js, so
  * RUSNOUNS.JS (built from the ES5 bundle) inherits the formatting.
  * The Espruino build needs no treatment: its blob lives in the
- * Storage file, not in the script.
- *
- * Note: the .map files are left as terser emitted them; the inserted
- * line breaks shift the generated-line numbers for the (dev-only)
- * source mappings of everything after the blob line.
+ * Storage file, not in the script (and its .map is dropped by
+ * scripts/buildForEspruino.sh anyway).
  */
 import fs from 'fs';
 import path from 'path';
@@ -35,6 +44,11 @@ const FILES = [
 // is the one we are looking for).
 const HEX_ARRAY_RE = /\[((?:"[0-9a-f]+"[,]\s*)*"[0-9a-f]+")\]/g;
 
+// DEBUG=1 keeps the array on one line (and the .map files, which
+// stay valid then); anything else (unset, 0, ...) splits the array
+// and removes the now-stale .map files.
+const debug = process.env.DEBUG === '1';
+
 for (const name of FILES) {
     const p = path.join(distDir, name);
     const text = fs.readFileSync(p, 'utf8');
@@ -49,12 +63,27 @@ for (const name of FILES) {
         throw new Error(name + ': the hex chunk array is missing or too short');
     }
 
+    if (debug) {
+        console.log('DEBUG=1: kept ' + name
+            + ' on one line (' + best[0].length + ' chars), the .map files stay');
+        continue;
+    }
+
     const chunks = best[1].match(/"[0-9a-f]+"/g);
     const reformed = '[' + chunks.join(',\n') + ']';
     fs.writeFileSync(
         p,
         text.slice(0, best.index) + reformed + text.slice(best.index + best[0].length),
     );
+
+    // The line breaks invalidate the source maps (the generated-line
+    // numbers shift for everything past the blob line), so the maps
+    // go; see the DEBUG=1 note in the header above.
+    const map = p + '.map';
+    if (fs.existsSync(map)) {
+        fs.unlinkSync(map);
+    }
+
     console.log('formatted ' + name + ': ' + chunks.length
         + ' chunks on separate lines (was ' + best[0].length + ' chars on one)');
 }

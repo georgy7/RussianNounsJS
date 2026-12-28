@@ -13,3 +13,4 @@ dist/*.espruino.js
 dist/RUSNOUNS.JS
 dist/*.bin
 dist/*.tmp
+dist/*.map
