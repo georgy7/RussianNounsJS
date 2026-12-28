@@ -1,6 +1,18 @@
 import { leftShift } from "./utils/decompress.js";
 
 /**
+ * This is an almost 100% unique lemma key that accounts for the presence of the letter ё and flags.
+ *
+ * @param {Lemma} lemma
+ * @returns {number} The number size is approximately comparable to 2^42.
+ */
+export function toLocativeDictionaryKey(lemma) {
+    const hasYo = (lemma.lower().includes('ё'))&1;
+    const msb = ((lemma._flags & 0xFFFF) << 1) | hasYo;
+    return (msb * 0x100000000) + lemma._hash;
+}
+
+/**
  * A word form in the locative case (singular) with a preposition
  * and a list of conditions combined with logical AND.
  * That is, if at least one attribute as a predicate is false,

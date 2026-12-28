@@ -60,11 +60,13 @@ const FILES = [
     'settings/uForm.js',
     'settings/nameExceptions.js',
     'settings/locativeDictionary.js',
+    'settings/stressHashes.js',
 ];
 
 const CALL_RE = /createReversedTrie\s*\(/g;
 const BLOOM_PLACEHOLDER = 'new Uint8ClampedArray([])';
 const LOCATIVE_PLACEHOLDER = 'locativeDataOffset = -1';
+const STRESS_BLOOM_PLACEHOLDER = 'stressBloomAB = -1';
 
 /**
  * Find all `createReversedTrie([...])` calls with a literal array
@@ -146,6 +148,83 @@ function findCalls(text) {
     return calls;
 }
 
+/**
+ * Find all `export const NAME = [ <numbers> ];` array exports
+ * (settings/stressHashes.js). Returns [{ name, start, end, list }]:
+ * start covers the `=`, end the position after the closing `]`, so
+ * the range can be replaced by a plain number.
+ */
+function findArrayExports(text) {
+    const exports = [];
+    const re = /export const (\w+) = \[/g;
+
+    while (true) {
+        const m = re.exec(text);
+
+        if (!m) break;
+
+        if (text[m.index + m[0].length - 1] !== '[' ||
+                text[m.index + m[0].indexOf('=') + 1] !== ' ') {
+            throw new Error('unexpected "export const " spacing at offset ' + m.index);
+        }
+
+        let i = m.index + m[0].length; // after '['
+        const list = [];
+
+        while (true) {
+            const ch = text[i];
+
+            if (ch === ']') {
+                i++;
+                break;
+            } else if (/\d/.test(ch)) {
+                let j = i;
+                while (j < text.length && /[\d.]/.test(text[j])) j++;
+                list.push(Number(text.slice(i, j)));
+                i = j;
+            } else if (/\s/.test(ch) || ch === ',') {
+                i++;
+            } else if (ch === '/' && text[i + 1] === '/') {
+                while (i < text.length && text[i] !== '\n') i++;
+            } else {
+                throw new Error('a non-numeric element in the array export at offset ' + i);
+            }
+        }
+
+        exports.push({
+            name: m[1],
+            // The range covers the array itself (from the opening
+            // bracket, assuming the canonical "= [" spacing), so the
+            // replacement by a plain number keeps the "= <offset>".
+            start: m.index + m[0].indexOf('=') + 2,
+            end: i,
+            list,
+        });
+        re.lastIndex = i;
+    }
+
+    return exports;
+}
+
+// Pack a sorted array of 32-bit hashes into a hash-table section:
+// [count:2 LE][hash:4 LE] * count.
+function packHashTable(sorted) {
+    const bytes = new Uint8Array(2 + sorted.length * 4);
+    bytes[0] = sorted.length & 0xFF;
+    bytes[1] = (sorted.length >> 8) & 0xFF;
+
+    for (let i = 0; i < sorted.length; i++) {
+        const h = sorted[i];
+        const p = 2 + i * 4;
+        bytes[p] = h & 0xFF;
+        bytes[p + 1] = (h >> 8) & 0xFF;
+        bytes[p + 2] = (h >> 16) & 0xFF;
+        bytes[p + 3] = (h >>> 24) & 0xFF;
+    }
+
+    return bytes;
+}
+
 // ------------------------------------------------------------------
 // Pass 1: collect every item (the tries, then the uForm Bloom
 // filter) in a fixed order and compute the packed bytes.
@@ -153,6 +232,7 @@ function findCalls(text) {
 const items = []; // { file, kind, bytes, call? }
 const fileCalls = new Map(); // rel -> [ { call, item } ]
 let bloomItem = null;
+let stressBloomItem = null;
 
 for (const rel of FILES) {
     const text = fs.readFileSync(path.join(SRC, rel), 'utf8');
@@ -170,9 +250,7 @@ for (const rel of FILES) {
     }
     fileCalls.set(rel, fileItems);
 
-    // The uForm Bloom filter: packed from the word list of the
-    // (single) trie call in settings/uForm.js, so it stays in sync
-    // when the list is edited.
+    // uForm.js: the Bloom placeholder becomes its byte offset.
     if (rel === 'settings/uForm.js' && calls.length === 1) {
         const filter = new BloomFilter();
         for (const w of calls[0].list) {
@@ -184,6 +262,56 @@ for (const rel of FILES) {
             bytes: new Uint8Array(filter._filter),
         };
         items.push(bloomItem);
+    }
+
+    // stressHashes.js: the delta-encoded hash arrays become two sorted
+    // 4-byte hash tables and a 512-byte Bloom filter over their union
+    // (the same filter the runtime used to build at load time).
+    if (rel === 'settings/stressHashes.js') {
+        const arrayExports = findArrayExports(text);
+        const byName = {};
+
+        for (const exp of arrayExports) {
+            byName[exp.name] = exp;
+        }
+        if (byName.stressHashesA === undefined || byName.stressHashesB === undefined) {
+            throw new Error('stressHashes.js: the stressHashesA/B arrays are missing');
+        }
+
+        for (const name of ['stressHashesA', 'stressHashesB']) {
+            let last = 0;
+            const sorted = byName[name].list.map(d => last += d);
+
+            for (let i = 1; i < sorted.length; i++) {
+                if (sorted[i] <= sorted[i - 1]) {
+                    throw new Error('stressHashes.js: ' + name + ' is not a strictly ascending list');
+                }
+            }
+
+            const exp = byName[name];
+            const item = {
+                file: rel,
+                kind: name + ' hash table',
+                bytes: packHashTable(sorted),
+            };
+            items.push(item);
+            fileItems.push({ call: { start: exp.start, end: exp.end }, item });
+        }
+
+        const filter = new BloomFilter();
+        let last = 0;
+        byName.stressHashesA.list.forEach(d => filter.addInteger(last += d));
+        last = 0;
+        byName.stressHashesB.list.forEach(d => filter.addInteger(last += d));
+        stressBloomItem = {
+            file: rel,
+            kind: 'stress Bloom filter',
+            bytes: new Uint8Array(filter._filter),
+        };
+        items.push(stressBloomItem);
+
+        // The replacement pass expects the calls in file order.
+        fileItems.sort((a, b) => a.call.start - b.call.start);
     }
 }
 
@@ -263,12 +391,14 @@ const hex = Array.from(blob)
 const dataLines = [
     '// Generated by scripts/prebuildTries.js - do not edit.',
     '//',
-    '// The single packed data blob: ' + (items.length - 2)
+    '// The single packed data blob: ' + (items.length - 4)
         + ' reversed tries (LOUDS, Jacobson 1989,',
-    '// doi:10.1109/SFCS.1989.63533), the uForm Bloom filter',
-    '// (512 bytes, a fixed size that needs no header), and the',
-    '// locative table (a 2-byte count, then 12-byte records:',
-    '// [msb:2][hash:4][config1:3][config2:3], sorted by the key).',
+    '// doi:10.1109/SFCS.1989.63533), the uForm and the stress',
+    '// Bloom filters (512 bytes each, a fixed size that needs no',
+    '// header), the locative table (a 2-byte count, then 12-byte',
+    '// records: [msb:2][hash:4][config1:3][config2:3], sorted by the',
+    '// key), and the stressHashesA/B hash tables (a 2-byte count,',
+    '// then 4-byte hashes each, sorted).',
     '// The _*.js modules export the byte offset of their item into',
     '// this blob; utils/trie.js registers the blob at load time and',
     '// the walks read it by index, utils/bloom.js takes the blob and',
@@ -359,6 +489,19 @@ for (const rel of FILES) {
         }
         out = out.replace(LOCATIVE_PLACEHOLDER, 'locativeDataOffset = ' + locItem.offset);
         totalReplaced += LOCATIVE_PLACEHOLDER.length;
+    }
+
+    // stressHashes.js: the stress Bloom placeholder becomes the
+    // stress Bloom filter's byte offset.
+    if (rel === 'settings/stressHashes.js') {
+        if (stressBloomItem === null) {
+            throw new Error('stressHashes.js: the stress Bloom item is missing');
+        }
+        if (!out.includes(STRESS_BLOOM_PLACEHOLDER)) {
+            throw new Error('stressHashes.js: the stress Bloom placeholder is missing');
+        }
+        out = out.replace(STRESS_BLOOM_PLACEHOLDER, 'stressBloomAB = ' + stressBloomItem.offset);
+        totalReplaced += STRESS_BLOOM_PLACEHOLDER.length;
     }
 
     const genName = '_' + path.basename(rel);

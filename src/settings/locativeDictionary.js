@@ -1,4 +1,7 @@
 import { DATA } from "./_data.js";
+import { toLocativeDictionaryKey } from "../LocativeForm.js";
+
+export { toLocativeDictionaryKey };
 
 // The byte offset of the packed locative table inside the shared data
 // blob (the placeholder is replaced by scripts/prebuildTries.js with
@@ -17,18 +20,6 @@ import { DATA } from "./_data.js";
 // it always carries at least one attribute flag shifted by 6 bits).
 // The word's key (toLocativeDictionaryKey) is msb * 2^32 + hash.
 export const locativeDataOffset = -1;
-
-/**
- * This is an almost 100% unique lemma key that accounts for the presence of the letter ё and flags.
- *
- * @param {Lemma} lemma
- * @returns {number} The number size is approximately comparable to 2^42.
- */
-export function toLocativeDictionaryKey(lemma) {
-    const hasYo = (lemma.lower().includes('ё'))&1;
-    const msb = ((lemma._flags & 0xFFFF) << 1) | hasYo;
-    return (msb * 0x100000000) + lemma._hash;
-}
 
 /**
  * Look up the lemma's locative configs in the packed table: a

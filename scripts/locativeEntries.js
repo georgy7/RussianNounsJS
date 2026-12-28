@@ -13,9 +13,9 @@ import { LocativePreposition, encodeLocativeConfig,
     LFA_CONTAINER, LFA_LOCATION, LFA_STRUCTURE, LFA_SURFACE,
     LFA_WAY, LFA_OBJ_W_SURFACE, LFA_SUBSTANCE, LFA_RESOURCE,
     LFA_CONDITION, LFA_EXPOSURE, LFA_MOTION, LFA_EVENT,
-    LFA_WITH_ADJECTIVE, LFA_WITHOUT_ADJECTIVE } from "../src/LocativeForm.js";
+    LFA_WITH_ADJECTIVE, LFA_WITHOUT_ADJECTIVE,
+    toLocativeDictionaryKey } from "../src/LocativeForm.js";
 import { Lemma } from "../src/Lemma.js";
-import { toLocativeDictionaryKey } from "../src/settings/locativeDictionary.js";
 
 export function buildDefaultLocativeMap() {
     const map = new Map();

@@ -1,5 +1,6 @@
-import { stressHashesA, stressHashesB } from "./settings/stressHashes.js";
-import { BloomFilter } from "./utils/bloom.js";
+import { stressHashesA, stressHashesB, stressBloomAB } from "./settings/_stressHashes.js";
+import { DATA } from "./settings/_data.js";
+import { bloomHasBytes } from "./utils/bloom.js";
 import { Lemma, getIntGender } from "./Lemma.js";
 import { toCaseNumber } from "./Case.js";
 import { MASC } from "./Gender.js";
@@ -52,6 +53,34 @@ const _SETTINGS_MASK = 0x3FFFFFF;
 const _stateOf = (value, caseNumber) =>
     (value >> (2 * (_CASES - caseNumber))) & 3;
 
+// Binary search over a sorted 4-byte hash table section of the shared
+// data blob ([count:2][hash:4 LE] * count, packed by
+// scripts/prebuildTries.js). Both the table values and the query hash
+// span the full 32-bit range of calculateHash, so the comparison is
+// unsigned (the table value is normalized with >>> 0; the query hash
+// is already a non-negative double under 2^32).
+const _hashInTable = (offset, hash) => {
+    const count = DATA[offset] | (DATA[offset + 1] << 8);
+    let lo = 0, hi = count - 1;
+
+    while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        const p = offset + 2 + mid * 4;
+        const h = (DATA[p] | (DATA[p + 1] << 8) | (DATA[p + 2] << 16) |
+            (DATA[p + 3] << 24)) >>> 0;
+
+        if (h < hash) {
+            lo = mid + 1;
+        } else if (h > hash) {
+            hi = mid - 1;
+        } else {
+            return true;
+        }
+    }
+
+    return false;
+};
+
 // Parse the legacy settings string ("SsbeE SsbeE" per part, 7 + 6
 // characters around a dash) into the settings integer.
 const _parseSettings = (settings) => {
@@ -77,13 +106,6 @@ const _parseSettings = (settings) => {
     return value;
 };
 
-const stressBloomAB = (function () {
-    const hashes = new BloomFilter();
-    stressHashesA.forEach(h => hashes.addInteger(h));
-    stressHashesB.forEach(h => hashes.addInteger(h));
-    return Object.freeze(hashes);
-})();
-
 /**
  * Creates a stress dictionary. It can be modified at runtime,
  * and those changes affect the engine instance holding it.
@@ -92,7 +114,18 @@ const stressBloomAB = (function () {
  */
 export function createStressDictionary() {
     const _data = new Map();
-    const _bloomFilter = stressBloomAB.clone();
+
+    // The default table (the shared data blob) is static, so the hashes
+    // added by put() at runtime are tracked separately; the Set is
+    // created lazily, only when put() is called.
+    let _added = null;
+
+    // The gate of the lookup: the static 512-byte Bloom filter of the
+    // default word hashes (a section of the shared data blob) plus the
+    // runtime additions.
+    const _gate = (hash) =>
+        bloomHasBytes(DATA, stressBloomAB, hash)
+            || (_added !== null && _added.has(hash));
 
     // A key: [9-bit flags][8-bit ё-position][31-bit word hash],
     // fits into the Number safe integer range. The flags cover the basic
@@ -157,7 +190,10 @@ export function createStressDictionary() {
                 ),
                 value
             );
-            _bloomFilter.addInteger(lemmaObject._hash);
+            if (_added === null) {
+                _added = new Set();
+            }
+            _added.add(lemmaObject._hash);
         },
 
         /**
@@ -168,7 +204,7 @@ export function createStressDictionary() {
          * lemma has no entry.
          */
         hasStressedEndingSingular(query, grCase) {
-            if (_bloomFilter.hasInteger(query._hash)) {
+            if (_gate(query._hash)) {
                 const caseNumber = toCaseNumber(grCase);
 
                 if ((caseNumber >= 1) && (caseNumber <= 7)) {
@@ -177,9 +213,9 @@ export function createStressDictionary() {
                     if (v !== undefined) {
                         return _stateOf(v, caseNumber);
                     } else if (getIntGender(query) === MASC) {
-                        if (stressHashesA.has(query._hash)) {
+                        if (_hashInTable(stressHashesA, query._hash)) {
                             return ((0b11101100 >> caseNumber) & 1) * ENDING;    // SEESEEE
-                        } else if (stressHashesB.has(query._hash)) {
+                        } else if (_hashInTable(stressHashesB, query._hash)) {
                             return ((0b11111100 >> caseNumber) & 1) * ENDING;    // SEEEEEE
                         }
                     }
@@ -197,7 +233,7 @@ export function createStressDictionary() {
          * lemma has no entry.
          */
         hasStressedEndingPlural(query, grCase) {
-            if (_bloomFilter.hasInteger(query._hash)) {
+            if (_gate(query._hash)) {
                 const caseNumber = toCaseNumber(grCase);
 
                 if (caseNumber >= 1 && caseNumber <= 6) {
@@ -206,8 +242,8 @@ export function createStressDictionary() {
                     if (v !== undefined) {
                         return _stateOf(v, caseNumber + 7);
                     } else if ((getIntGender(query) === MASC) &&
-                            (stressHashesA.has(query._hash) ||
-                                    (query.isAnimate() && stressHashesB.has(query._hash)))) {
+                            (_hashInTable(stressHashesA, query._hash) ||
+                                    (query.isAnimate() && _hashInTable(stressHashesB, query._hash)))) {
                         return ENDING;
                     }
                 }

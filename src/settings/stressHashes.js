@@ -1,10 +1,17 @@
-import { deltaDecodeToSet } from "../utils/decompress.js";
-
-// A significant portion of words is filtered by hashes to avoid bloating
-// the source code and to improve library performance.
+// The word hashes of the default stress dictionary (the build-time
+// source of truth). scripts/prebuildTries.js decodes these delta
+// arrays, sorts them, and packs them into the shared data blob as
+// two hash tables (a 2-byte count, then 4-byte hashes each) plus a
+// 512-byte Bloom filter over their union; the generated
+// _stressHashes.js exports the byte offsets into the blob instead of
+// the arrays (and the runtime module looks the tables up by a binary
+// search).
+//
+// A significant portion of words is filtered by hashes to avoid
+// bloating the source code and to improve library performance.
 
 // Words like "багаж", "кругляш", "свинец"
-export const stressHashesA = deltaDecodeToSet([
+export const stressHashesA = [
     11720389, 548, 1024, 1479, 2622, 2867, 1222, 2642, 264, 1328, 137, 123, 397,
     65542229, 212447047, 31729170, 8094836, 1056, 21701789, 35520559, 40358, 21819,
     28248, 119786, 63892, 31809, 7356, 74383, 72369, 5945, 28902, 90120738, 21187517,
@@ -22,11 +29,11 @@ export const stressHashesA = deltaDecodeToSet([
     73216, 475569, 87602, 29642, 4220, 10760, 16896, 50156, 17424, 35178, 167244,
     126786, 33643, 30488, 65045, 35961, 51453, 55660, 4, 152461, 138332, 1958, 34200,
     3709, 61381, 17424, 30158, 80591, 11218, 44099, 260487
-]);
+];
 
 // Words like "усач", "истец", "малыш" —
 // differ in the accusative case
-export const stressHashesB = deltaDecodeToSet([
+export const stressHashesB = [
     11720389, 548, 1024, 1060, 4, 5904, 1848, 4404, 330555234, 4691346, 3365076,
     1045362, 7414584, 960432, 10564312, 253286, 16178203, 4357, 4355, 11350, 31120,
     5248, 40591, 62367, 54057, 50487, 13069, 3664, 39764, 10263, 3002, 5810, 8844,
@@ -44,4 +51,10 @@ export const stressHashesB = deltaDecodeToSet([
     29980, 518951, 1458289, 523705, 4202, 477865, 149368, 126310, 47828, 212678, 22744,
     269176, 179119, 4399, 35997, 69696, 41777, 41, 127336, 4202, 73153, 46372, 114255,
     126869, 23630, 11218
-]);
+];
+
+// The offset of the stress Bloom filter into the shared data blob.
+// All the library's Bloom filters are 512 bytes (4096 bits), a fixed
+// size that needs no header. The placeholder is replaced by
+// scripts/prebuildTries.js with the actual offset.
+export const stressBloomAB = -1;
