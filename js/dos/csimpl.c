@@ -1,3 +1,6 @@
+// Prints entire code page on the screen
+// -----------
+
 // Charles Sandmann wrote this MK_FP implementation.
 // https://delorie.com/djgpp/v2faq/faq17_7.html
 
