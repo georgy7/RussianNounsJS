@@ -20,6 +20,10 @@ rm "$FILE"
 "$HERE/escape_nonsafe.py" "$FILE.tmp" "$FILE"
 rm "$FILE.tmp"
 
+# The map file is removed (the 8-bit conversion makes the mapping
+# useless), so the dangling source-map comment goes with it.
+sed -i '/sourceMappingURL/d' "$FILE"
+
 echo '(typeof module !== "undefined") && (module.exports = RussianNouns);' >> "$FILE"
 
 echo "DONE"

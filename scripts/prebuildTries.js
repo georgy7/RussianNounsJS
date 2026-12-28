@@ -10,8 +10,8 @@
  *   - packs every call, plus the precomputed uForm Bloom filter,
  *     into a single blob, in a fixed order (FILES order, then the
  *     order of the calls within a file, the Bloom last);
- *   - writes the blob into settings/_data.js and into
- *     data/russian-nouns-data.bin (raw bytes);
+ *   - writes the blob into settings/_data.js, and (the --espruino
+ *     variant only) into dist/russian-nouns-data.bin (the raw bytes);
  *   - replaces each call in the sources with the item's byte offset
  *     into the blob (a plain number) and writes the result with a
  *     leading underscore (e.g. rules/common.js -> rules/_common.js);
@@ -416,7 +416,7 @@ if (ESPRUINO) {
         '// The Espruino variant: the blob is read from Storage as an',
         '// ArrayBuffer (flash-mapped, no RAM copy); the raw bytes are',
         //
-        '// in data/' + BLOB_NAME + ' (uploaded next to the script).',
+        '// in dist/' + BLOB_NAME + ' (uploaded next to the script).',
         'const storage = require("Storage");',
         '',
         'const DATA = new Uint8Array(storage.readArrayBuffer('
@@ -458,10 +458,15 @@ dataLines.push('');
 
 fs.writeFileSync(path.join(SRC, 'settings', '_data.js'), dataLines.join('\n'));
 
-// The raw bytes (the Espruino Storage file; also handy for tooling).
-const dataDir = path.join(HERE, '..', 'data');
-fs.mkdirSync(dataDir, { recursive: true });
-fs.writeFileSync(path.join(dataDir, BLOB_NAME), Buffer.from(blob));
+// The raw bytes of the blob (the Espruino Storage file). Written
+// only for the --espruino variant (the hex builds need no separate
+// file), straight into dist/ (it is shipped to GitHub with the rest
+// of dist/, but .npmignore keeps it out of the npm package).
+if (ESPRUINO) {
+    const distDir = path.join(HERE, '..', 'dist');
+    fs.mkdirSync(distDir, { recursive: true });
+    fs.writeFileSync(path.join(distDir, BLOB_NAME), Buffer.from(blob));
+}
 
 let totalReplaced = 0;
 for (const rel of FILES) {

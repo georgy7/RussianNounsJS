@@ -10,5 +10,6 @@ CONTRIBUTING.RU.md
 
 dist/*.es5.js
 dist/*.espruino.js
+dist/RUSNOUNS.JS
 dist/*.bin
 dist/*.tmp

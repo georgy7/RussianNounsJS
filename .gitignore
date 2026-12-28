@@ -6,7 +6,6 @@ js/
 opencorpora-testing/
 __pycache__/
 src/**/_*.js
-data/
 
 dist/*.bin
 dist/*.tmp
