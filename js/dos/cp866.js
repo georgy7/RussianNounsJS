@@ -25,12 +25,9 @@ var cp866 = (function () {
     };
 })();
 
-function puts(str) {
+exports.puts = function(str) {
     for (var i = 0; i < str.length; i++) {
         PutCh(cp866(str.charCodeAt(i)));
     }
     Print('\r\n');
-}
-
-puts('Привет, мир!');
-
+};

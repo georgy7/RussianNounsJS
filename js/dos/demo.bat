@@ -1,0 +1,1 @@
+JSH.EXE -t DEMO.JS

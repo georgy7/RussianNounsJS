@@ -1,2 +1,0 @@
-JSH.EXE -t PRIVET.JS
-
