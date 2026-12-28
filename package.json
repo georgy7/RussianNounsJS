@@ -16,7 +16,7 @@
   "scripts": {
     "prebuild": "node scripts/prebuildTries.js",
     "prebuild:espruino": "node scripts/prebuildTries.js --espruino",
-    "build": "rollup -c && node scripts/buildRusNouns.js",
+    "build": "rollup -c && node scripts/formatHexArray.js && node scripts/buildRusNouns.js",
     "build:espruino": "./scripts/buildForEspruino.sh",
     "pretest": "node scripts/prebuildTries.js",
     "postbuild": "duk polyfills.js dist/RussianNouns.es5.js dukTest.js",
