@@ -10,8 +10,8 @@ function printMemoryUsage(message) {
 
 printMemoryUsage();
 
-Include('CP866.js');
-Include('RN.js');
+Include('CP866.JS');
+Include('RUSNOUNS.JS');
 
 printMemoryUsage('Include RussianNounsJS');
 
