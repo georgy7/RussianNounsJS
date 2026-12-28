@@ -13,6 +13,7 @@
 var Gender = RussianNouns.Gender;
 var Case = RussianNouns.Case;
 var CASES = RussianNouns.CASES;
+var Stress = RussianNouns.Stress;
 var rne = new RussianNouns.Engine();
 var failures = 0;
 
@@ -56,16 +57,16 @@ expectEq(h, 2033476064, 'hash step exact');
 
 // --- 4. The stress dictionary itself (flat Map with large keys) ---
 var L = RussianNouns.Lemma.create({ text: 'гора', gender: Gender.FEMININE });
-expectEq(rne.sd.hasStressedEndingSingular(L, 5), [], 'sd: unknown word -> []');
+expectEq(rne.sd.hasStressedEndingSingular(L, 5), Stress.NO_DATA, 'sd: unknown word -> Stress.NO_DATA');
 // put() stores an entry under the (flags, yo-position, hash) key and
 // the entry must be findable again for the same lemma.
 rne.sd.put(L, 'SSSSESE-SEESEE');
-expectEq(rne.sd.hasStressedEndingSingular(L, 5), [true], 'sd: E -> [true]');
-expectEq(rne.sd.hasStressedEndingSingular(L, 1), [false], 'sd: S -> [false]');
-expectEq(rne.sd.hasStressedEndingPlural(L, 5), [true], 'sd plural: E -> [true]');
+expectEq(rne.sd.hasStressedEndingSingular(L, 5), Stress.ENDING, 'sd: E -> Stress.ENDING');
+expectEq(rne.sd.hasStressedEndingSingular(L, 1), Stress.STEM, 'sd: S -> Stress.STEM');
+expectEq(rne.sd.hasStressedEndingPlural(L, 5), Stress.ENDING, 'sd plural: E -> Stress.ENDING');
 // A different word is not affected by the put.
 var L2 = RussianNouns.Lemma.create({ text: 'дуб', gender: Gender.MASCULINE });
-expectEq(rne.sd.hasStressedEndingSingular(L2, 5), [], 'sd: other word untouched');
+expectEq(rne.sd.hasStressedEndingSingular(L2, 5), Stress.NO_DATA, 'sd: other word untouched');
 
 result = failures === 0;
 if (result) {
