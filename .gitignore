@@ -7,6 +7,5 @@ opencorpora-testing/
 __pycache__/
 src/**/_*.js
 
-dist/*.bin
 dist/*.tmp
 dist/*.map

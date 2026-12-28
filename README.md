@@ -87,6 +87,11 @@ var mountain = RussianNouns.createLemma({
 console.log(rne.decline(mountain, 5));
 ```
 
+### jSH, DOjS
+
+Please use build `RUSNOUNS.JS`.
+See [the code example](https://github.com/georgy7/RussianNounsJS/tree/webdemo/js/dos).
+
 ## Usage
 
 ### The basics
