@@ -7,10 +7,3 @@ changelog.md
 CHANGELOG.md
 CONTRIBUTING.RU.md
 .travis.yml
-
-dist/*.es5.js
-dist/*.espruino.js
-dist/RUSNOUNS.JS
-dist/*.bin
-dist/*.tmp
-dist/*.map

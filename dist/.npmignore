@@ -1,0 +1,6 @@
+*.es5.js
+*.espruino.js
+RUSNOUNS.JS
+*.bin
+*.tmp
+*.map
