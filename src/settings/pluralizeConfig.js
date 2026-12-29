@@ -11,6 +11,8 @@
  */
 
 import { createReversedTrie, endsWithSuffix } from '../utils/trie.js';
+import { DATA } from './_data.js';
+import { hashInTable } from '../utils/unpack.js';
 import { charFromEnd, hasChar, endsWithAny } from '../utils/strings.js';
 
 // ============================================================
@@ -34,7 +36,11 @@ export const YA_D1_SOFT_STEM_TRIE = createReversedTrie([
 
 // ============================================================
 // Data: Masculine words that end in -а/-я in plural.
-// These are checked by exact match.
+// Build-time truth for the aYaWords lists: the generator
+// (scripts/prebuildTries.js) replaces each Set below with an offset into
+// the shared data blob (the built exports are numbers, not Sets). The
+// lookup key is the lemma's precomputed _hash (all entries are singular
+// lemmas), so getAYaWordsCategory takes the lemma, not the word string.
 // ============================================================
 export const A_YA_WORDS = new Set([
     'берег', 'бок', 'борт',
@@ -201,14 +207,17 @@ export function isYa3Pattern(lcWord) {
 }
 
 /**
- * Check if a word is in the aYaWords family (any of the 4 sets).
- * @param {string} lcWord - lowercase word
- * @returns {number} - 0 if not in any aYaWords set, 1 if aYaWords, 3 if aYaWords3, 4 if aYaWords4
+ * Check if a word is in the aYaWords family (any of the 3 exact-match
+ * sets; the 4th member is the aYaWords2 suffix tries).
+ * @param {Object} lemma - The lemma object (the lookup key is its
+ * precomputed _hash)
+ * @returns {number} - 0 if not in any aYaWords set, 1 if aYaWords, 3 if
+ * aYaWords3, 4 if aYaWords4
  */
-export function getAYaWordsCategory(lcWord) {
-    if (A_YA_WORDS.has(lcWord)) return 1;
-    if (A_YA_WORDS3.has(lcWord)) return 3;
-    if (A_YA_WORDS4.has(lcWord)) return 4;
+export function getAYaWordsCategory(lemma) {
+    if (hashInTable(DATA, A_YA_WORDS, lemma._hash)) return 1;
+    if (hashInTable(DATA, A_YA_WORDS3, lemma._hash)) return 3;
+    if (hashInTable(DATA, A_YA_WORDS4, lemma._hash)) return 4;
     return 0;
 }
 

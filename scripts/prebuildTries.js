@@ -73,6 +73,16 @@ const BLOOM_PLACEHOLDER = 'new Uint8ClampedArray([])';
 const LOCATIVE_PLACEHOLDER = 'locativeDataOffset = -1';
 const STRESS_BLOOM_PLACEHOLDER = 'stressBloomAB = -1';
 
+// Word-list Sets converted to sorted 4-byte calculateHash tables in
+// the shared blob (batch 1: the lists whose lookup key is the singular
+// lemma, so the runtime uses the precomputed lemma._hash). The source
+// keeps the word lists as the build-time truth; the generated _file.js
+// exports an offset number instead of the Set.
+const SET_TABLES = {
+    'rules/common.js': ['mobileVowelWords'],
+    'settings/pluralizeConfig.js': ['A_YA_WORDS', 'A_YA_WORDS3', 'A_YA_WORDS4'],
+};
+
 /**
  * Find all `createReversedTrie([...])` calls with a literal array
  * argument. Returns [{ start, end, list, exact }] - the range covers
@@ -151,6 +161,79 @@ function findCalls(text) {
     }
 
     return calls;
+}
+
+/**
+ * Find `const NAME = new Set([ <word literals> ])` declarations
+ * (optionally followed by `.map(calculateHash)`), for NAME in `names`.
+ * Returns [{ name, start, end, list }]: start covers `new Set(`, end
+ * the position after the closing `)` of the Set (including the .map
+ * call when present), so the range can be replaced by a plain number.
+ */
+function findWordSets(text, names) {
+    const found = [];
+    const setRe = /const (\w+) = new Set\(\s*\[/g;
+    let m;
+
+    while ((m = setRe.exec(text)) !== null) {
+        const name = m[1];
+
+        if (!names.includes(name)) {
+            continue;
+        }
+
+        let i = m.index + m[0].length; // after '['
+        const list = [];
+        let inString = false, quote = '', listStart = 0;
+
+        while (true) {
+            const ch = text[i];
+
+            if (inString) {
+                if (ch === '\\') { i += 2; continue; }
+                if (ch === quote) {
+                    list.push(text.slice(listStart, i));
+                    inString = false;
+                }
+            } else if (ch === '/' && text[i + 1] === '/') {
+                while (i < text.length && text[i] !== '\n') i++;
+                continue;
+            } else if (ch === "'" || ch === '"') {
+                inString = true;
+                quote = ch;
+                listStart = i + 1;
+            } else if (ch === ']') {
+                i++;
+                break;
+            } else if (!/\s/.test(ch) && ch !== ',') {
+                throw new Error('a non-literal element in ' + name
+                    + ' at offset ' + i);
+            }
+            i++;
+        }
+
+        // An optional .map(calculateHash)) may follow the ']'.
+        const rest = text.slice(i);
+        const ws = rest.match(/^\s*/)[0].length;
+
+        if (rest.slice(ws).startsWith('.map(calculateHash))')) {
+            i += ws + '.map(calculateHash))'.length;
+        } else if (rest[ws] === ')') {
+            i += ws + 1; // after ')'
+        } else {
+            throw new Error('unexpected text after ' + name
+                + ' at offset ' + i);
+        }
+
+        found.push({
+            name,
+            start: m.index + m[0].indexOf('new Set('),
+            end: i,
+            list,
+        });
+    }
+
+    return found;
 }
 
 /**
@@ -254,6 +337,41 @@ for (const rel of FILES) {
         fileItems.push({ call, item });
     }
     fileCalls.set(rel, fileItems);
+
+    // The word-list Sets (SET_TABLES) become sorted 4-byte hash tables
+    // with the same layout as the stress hash tables: the words are
+    // hashed with calculateHash (the ё -> е normalization deduplicates
+    // variants like 'счет'/'счёт'), sorted, and packed.
+    const wantedSets = SET_TABLES[rel];
+
+    if (wantedSets) {
+        for (const s of findWordSets(text, wantedSets)) {
+            const hashes = [...new Set(s.list.map(w => calculateHash(w)))];
+
+            // The only permitted dedup is the ё/е variants (calculateHash
+            // normalizes ё -> е); any other hash loss is a true collision.
+            const normed = new Set(
+                s.list.map(w => w.replaceAll('ё', 'е'))
+            ).size;
+
+            if (hashes.length !== s.list.length && normed !== hashes.length) {
+                throw new Error(rel + ': ' + s.name
+                    + ' has distinct words with colliding hashes');
+            }
+
+            hashes.sort((a, b) => a - b);
+            const item = {
+                file: rel,
+                kind: s.name + ' hash table',
+                bytes: packHashTable(hashes),
+            };
+            items.push(item);
+            fileItems.push({ call: { start: s.start, end: s.end }, item });
+        }
+
+        // The replacement pass expects the calls in file order.
+        fileItems.sort((a, b) => a.call.start - b.call.start);
+    }
 
     // uForm.js: the Bloom placeholder becomes its byte offset.
     if (rel === 'settings/uForm.js' && calls.length === 1) {
@@ -403,7 +521,9 @@ const dataLines = [
     '// header), the locative table (a 2-byte count, then 12-byte',
     '// records: [msb:2][hash:4][config1:3][config2:3], sorted by the',
     '// key), and the stressHashesA/B hash tables (a 2-byte count,',
-    '// then 4-byte hashes each, sorted).',
+    '// then 4-byte hashes each, sorted), and the singular-lemma word',
+    '// tables (mobileVowelWords, A_YA_WORDS, A_YA_WORDS3, A_YA_WORDS4 -',
+    '// the same sorted 4-byte hash layout, keyed by the lemma hash).',
     '// The _*.js modules export the byte offset of their item into',
     '// this blob; utils/trie.js registers the blob at load time and',
     '// the walks read it by index, utils/bloom.js takes the blob and',

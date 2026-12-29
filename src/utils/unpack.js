@@ -1,3 +1,36 @@
+// Binary search over a sorted 4-byte hash table section of the shared
+// data blob ([count:2][hash:4 LE] * count, packed by
+// scripts/prebuildTries.js). Both the table values and the query hash
+// span the full 32-bit range of calculateHash, so the comparison is
+// unsigned (the table value is normalized with >>> 0; the query hash
+// is already a non-negative double under 2^32).
+//
+// @param {Uint8Array} data The shared blob.
+// @param {number} offset Section offset in the blob.
+// @param {number} hash The 32-bit hash to look up.
+// @returns {boolean} True if the hash is in the table.
+export function hashInTable(data, offset, hash) {
+    const count = data[offset] | (data[offset + 1] << 8);
+    let lo = 0, hi = count - 1;
+
+    while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        const p = offset + 2 + mid * 4;
+        const h = (data[p] | (data[p + 1] << 8) | (data[p + 2] << 16) |
+            (data[p + 3] << 24)) >>> 0;
+
+        if (h < hash) {
+            lo = mid + 1;
+        } else if (h > hash) {
+            hi = mid - 1;
+        } else {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 // Decode the shared packed-data blob from hex.
 //
 // Every build-time packed byte sequence (the reversed tries, the
