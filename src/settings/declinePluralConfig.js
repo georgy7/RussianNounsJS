@@ -12,6 +12,9 @@
 import { createReversedTrie, endsWithSuffix } from '../utils/trie.js';
 import { charFromEnd, endsWithAny } from '../utils/strings.js';
 import { bincludes, consonantsExceptJ } from "../utils/alphabet.js";
+import { fastHash } from '../utils/hash.js';
+import { DATA } from './_data.js';
+import { hashInTable } from '../utils/unpack.js';
 
 // ============================================================
 // Data: Soft ending trie for plural declension.
@@ -25,7 +28,11 @@ export const SOFT_ENDINGS_TRIE = createReversedTrie([
 
 // ============================================================
 // Data: Words ending in -и that take -ей in genitive plural.
-// These are checked by exact match.
+// Build-time truth: the generator (scripts/prebuildTries.js)
+// replaces the list below with an offset into the shared data blob
+// (the built export is a number, not an array). The lookup key is
+// the on-the-fly fastHash of the plural form (fastHash, like the
+// Set this used to be, does not normalize ё -> е).
 // ============================================================
 export const EY_WORDS = [
     'беготни',
@@ -92,6 +99,12 @@ export const EXPLICIT_OV1_TREE = createReversedTrie([
 // ============================================================
 // Data: Extended set of words that take -ов in genitive plural.
 // Includes EXPLICIT_OV1 plus additional entries.
+// Build-time truth for the EXPLICIT_* word Sets: the generator
+// (scripts/prebuildTries.js) replaces each Set below with an offset
+// into the shared data blob (the built exports are numbers, not
+// Sets). The lookup key is the on-the-fly fastHash of the plural
+// form (these are plural forms, not lemmas, so the precomputed
+// lemma hash is not available).
 // ============================================================
 export const EXPLICIT_OV = new Set([
     'бега', 'беглецы', 'близнецы', 'бойцы', 'бока', 'борта', 'борцы', 'бруствера', 'брюшки',
@@ -212,7 +225,7 @@ export const DNA_VTSA_TRIE = createReversedTrie([
  */
 export function isInExplicitOv(lcPlural) {
     return endsWithSuffix(lcPlural, EXPLICIT_OV1_TREE, true)
-            || EXPLICIT_OV.has(lcPlural);
+            || hashInTable(DATA, EXPLICIT_OV, fastHash(lcPlural));
 }
 
 /**
@@ -221,7 +234,7 @@ export function isInExplicitOv(lcPlural) {
  * @returns {boolean}
  */
 export function isInExplicitZeroAndOv(lcPlural) {
-    return EXPLICIT_ZERO_AND_OV.has(lcPlural);
+    return hashInTable(DATA, EXPLICIT_ZERO_AND_OV, fastHash(lcPlural));
 }
 
 /**
@@ -230,7 +243,7 @@ export function isInExplicitZeroAndOv(lcPlural) {
  * @returns {boolean}
  */
 export function isInExplicitOvAndZero(lcPlural) {
-    return EXPLICIT_OV_AND_ZERO.has(lcPlural);
+    return hashInTable(DATA, EXPLICIT_OV_AND_ZERO, fastHash(lcPlural));
 }
 
 /**
@@ -240,7 +253,7 @@ export function isInExplicitOvAndZero(lcPlural) {
  */
 export function isInExplicitZeroEnding(lcPlural) {
     return endsWithSuffix(lcPlural, EXPLICIT_ZERO_SURNAMES_TREE, true)
-            || EXPLICIT_ZERO_ENDING.has(lcPlural);
+            || hashInTable(DATA, EXPLICIT_ZERO_ENDING, fastHash(lcPlural));
 }
 
 /**
@@ -249,7 +262,7 @@ export function isInExplicitZeroEnding(lcPlural) {
  * @returns {boolean}
  */
 export function isEyWord(lcPlural) {
-    return EY_WORDS.includes(lcPlural);
+    return hashInTable(DATA, EY_WORDS, fastHash(lcPlural));
 }
 
 /**

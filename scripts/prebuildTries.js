@@ -35,7 +35,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { createReversedTrie } from '../src/utils/trie.js';
 import { BloomFilter } from '../src/utils/bloom.js';
-import { calculateHash } from '../src/utils/hash.js';
+import { calculateHash, fastHash } from '../src/utils/hash.js';
 import { buildDefaultLocativeMap } from './locativeEntries.js';
 
 const ESPRUINO = process.argv.includes('--espruino');
@@ -73,14 +73,33 @@ const BLOOM_PLACEHOLDER = 'new Uint8ClampedArray([])';
 const LOCATIVE_PLACEHOLDER = 'locativeDataOffset = -1';
 const STRESS_BLOOM_PLACEHOLDER = 'stressBloomAB = -1';
 
-// Word-list Sets converted to sorted 4-byte calculateHash tables in
-// the shared blob (batch 1: the lists whose lookup key is the singular
-// lemma, so the runtime uses the precomputed lemma._hash). The source
-// keeps the word lists as the build-time truth; the generated _file.js
-// exports an offset number instead of the Set.
+// Word-list Sets/arrays converted to sorted 4-byte hash tables in the
+// shared blob. The source keeps the word lists as the build-time truth;
+// the generated _file.js exports an offset number instead of the Set
+// (or array).
+//   hash 'calculate': the lookup key is the precomputed lemma._hash -
+//   the lists hold singular lemmas (batch 1).
+//   hash 'fast': the lookup key is fastHash of the plural form passed
+//   by the caller, computed on the fly (the lists hold plural forms,
+//   batch 2). fastHash does not normalize ё -> е, which matches the
+//   exact-string Set semantics the lists had.
+//   arrays: plain array declarations (const NAME = [...]) instead of
+//   new Set([...]).
 const SET_TABLES = {
-    'rules/common.js': ['mobileVowelWords'],
-    'settings/pluralizeConfig.js': ['A_YA_WORDS', 'A_YA_WORDS3', 'A_YA_WORDS4'],
+    'rules/common.js': {
+        names: ['mobileVowelWords'],
+        hash: 'calculate',
+    },
+    'settings/pluralizeConfig.js': {
+        names: ['A_YA_WORDS', 'A_YA_WORDS3', 'A_YA_WORDS4'],
+        hash: 'calculate',
+    },
+    'settings/declinePluralConfig.js': {
+        names: ['EXPLICIT_OV', 'EXPLICIT_ZERO_AND_OV', 'EXPLICIT_OV_AND_ZERO',
+                'EXPLICIT_ZERO_ENDING'],
+        arrays: ['EY_WORDS'],
+        hash: 'fast',
+    },
 };
 
 /**
@@ -164,24 +183,40 @@ function findCalls(text) {
 }
 
 /**
- * Find `const NAME = new Set([ <word literals> ])` declarations
- * (optionally followed by `.map(calculateHash)`), for NAME in `names`.
- * Returns [{ name, start, end, list }]: start covers `new Set(`, end
- * the position after the closing `)` of the Set (including the .map
- * call when present), so the range can be replaced by a plain number.
+ * Find word-list declarations for the SET_TABLES config: sets
+ * `const NAME = new Set([ <word literals> ])` (optionally followed by
+ * `.map(calculateHash)`) for NAME in cfg.names, and plain arrays
+ * `const NAME = [ <word literals> ]` for NAME in cfg.arrays.
+ * Returns [{ name, start, end, list }]: start covers `new Set(` (or
+ * the `[` of the array), end the position after the closing `)` of the
+ * Set (including the .map call when present) or after the `]` of the
+ * array, so the range can be replaced by a plain number.
  */
-function findWordSets(text, names) {
+function findWordSets(text, cfg) {
     const found = [];
+    const names = cfg.names;
+    const arrays = cfg.arrays || [];
     const setRe = /const (\w+) = new Set\(\s*\[/g;
+    const arrRe = /const (\w+) =\s*\[/g;
+    const matches = [];
     let m;
 
     while ((m = setRe.exec(text)) !== null) {
-        const name = m[1];
-
-        if (!names.includes(name)) {
-            continue;
+        if (names.includes(m[1])) {
+            matches.push({ m, kind: 'set' });
         }
+    }
 
+    while ((m = arrRe.exec(text)) !== null) {
+        if (arrays.includes(m[1])) {
+            matches.push({ m, kind: 'array' });
+        }
+    }
+
+    matches.sort((a, b) => a.m.index - b.m.index);
+
+    for (const { m, kind } of matches) {
+        const name = m[1];
         let i = m.index + m[0].length; // after '['
         const list = [];
         let inString = false, quote = '', listStart = 0;
@@ -212,22 +247,32 @@ function findWordSets(text, names) {
             i++;
         }
 
-        // An optional .map(calculateHash)) may follow the ']'.
+        // Tail validation: an optional .map(calculateHash)) for sets,
+        // a plain ';' for arrays.
         const rest = text.slice(i);
         const ws = rest.match(/^\s*/)[0].length;
 
-        if (rest.slice(ws).startsWith('.map(calculateHash))')) {
-            i += ws + '.map(calculateHash))'.length;
-        } else if (rest[ws] === ')') {
-            i += ws + 1; // after ')'
+        if (kind === 'array') {
+            if (rest[ws] !== ';') {
+                throw new Error('unexpected text after ' + name
+                    + ' at offset ' + i);
+            }
         } else {
-            throw new Error('unexpected text after ' + name
-                + ' at offset ' + i);
+            if (rest.slice(ws).startsWith('.map(calculateHash))')) {
+                i += ws + '.map(calculateHash))'.length;
+            } else if (rest[ws] === ')') {
+                i += ws + 1; // after ')'
+            } else {
+                throw new Error('unexpected text after ' + name
+                    + ' at offset ' + i);
+            }
         }
 
         found.push({
             name,
-            start: m.index + m[0].indexOf('new Set('),
+            start: kind === 'set'
+                ? m.index + m[0].indexOf('new Set(')
+                : m.index + m[0].indexOf('['),
             end: i,
             list,
         });
@@ -338,25 +383,36 @@ for (const rel of FILES) {
     }
     fileCalls.set(rel, fileItems);
 
-    // The word-list Sets (SET_TABLES) become sorted 4-byte hash tables
-    // with the same layout as the stress hash tables: the words are
-    // hashed with calculateHash (the ё -> е normalization deduplicates
-    // variants like 'счет'/'счёт'), sorted, and packed.
-    const wantedSets = SET_TABLES[rel];
+    // The word-list Sets/arrays (SET_TABLES) become sorted 4-byte hash
+    // tables with the same layout as the stress hash tables, packed with
+    // the per-file hash function (calculateHash for the singular-lemma
+    // lists, fastHash for the plural-form lists).
+    const setCfg = SET_TABLES[rel];
 
-    if (wantedSets) {
-        for (const s of findWordSets(text, wantedSets)) {
-            const hashes = [...new Set(s.list.map(w => calculateHash(w)))];
+    if (setCfg) {
+        const hashFn = setCfg.hash === 'fast' ? fastHash : calculateHash;
 
-            // The only permitted dedup is the ё/е variants (calculateHash
-            // normalizes ё -> е); any other hash loss is a true collision.
-            const normed = new Set(
-                s.list.map(w => w.replaceAll('ё', 'е'))
-            ).size;
+        for (const s of findWordSets(text, setCfg)) {
+            const uniq = [...new Set(s.list)];
+            const hashes = [...new Set(uniq.map(w => hashFn(w)))];
 
-            if (hashes.length !== s.list.length && normed !== hashes.length) {
-                throw new Error(rel + ': ' + s.name
-                    + ' has distinct words with colliding hashes');
+            if (hashes.length !== uniq.length) {
+                if (setCfg.hash === 'calculate') {
+                    // The only permitted dedup is the ё/е variants
+                    // (calculateHash normalizes ё -> е); any other hash
+                    // loss is a true collision.
+                    const normed = new Set(
+                        uniq.map(w => w.replaceAll('ё', 'е'))
+                    ).size;
+
+                    if (normed !== hashes.length) {
+                        throw new Error(rel + ': ' + s.name
+                            + ' has distinct words with colliding hashes');
+                    }
+                } else {
+                    throw new Error(rel + ': ' + s.name
+                        + ' has distinct words with colliding fastHash values');
+                }
             }
 
             hashes.sort((a, b) => a - b);
@@ -521,9 +577,10 @@ const dataLines = [
     '// header), the locative table (a 2-byte count, then 12-byte',
     '// records: [msb:2][hash:4][config1:3][config2:3], sorted by the',
     '// key), and the stressHashesA/B hash tables (a 2-byte count,',
-    '// then 4-byte hashes each, sorted), and the singular-lemma word',
-    '// tables (mobileVowelWords, A_YA_WORDS, A_YA_WORDS3, A_YA_WORDS4 -',
-    '// the same sorted 4-byte hash layout, keyed by the lemma hash).',
+    '// then 4-byte hashes each, sorted), and the word tables (the',
+    '// singular-lemma lists keyed by the lemma hash, the plural-form',
+    '// lists keyed by the on-the-fly fastHash of the plural form -',
+    '// the same sorted 4-byte hash layout).',
     '// The _*.js modules export the byte offset of their item into',
     '// this blob; utils/trie.js registers the blob at load time and',
     '// the walks read it by index, utils/bloom.js takes the blob and',
