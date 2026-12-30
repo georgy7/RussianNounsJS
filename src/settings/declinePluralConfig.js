@@ -12,9 +12,6 @@
 import { createReversedTrie, endsWithSuffix } from '../utils/trie.js';
 import { charFromEnd, endsWithAny } from '../utils/strings.js';
 import { bincludes, consonantsExceptJ } from "../utils/alphabet.js";
-import { fastHash } from '../utils/hash.js';
-import { DATA } from './_data.js';
-import { hashInTable } from '../utils/unpack.js';
 
 // ============================================================
 // Data: Soft ending trie for plural declension.
@@ -28,13 +25,11 @@ export const SOFT_ENDINGS_TRIE = createReversedTrie([
 
 // ============================================================
 // Data: Words ending in -и that take -ей in genitive plural.
-// Build-time truth: the generator (scripts/prebuildTries.js)
-// replaces the list below with an offset into the shared data blob
-// (the built export is a number, not an array). The lookup key is
-// the on-the-fly fastHash of the plural form (fastHash, like the
-// Set this used to be, does not normalize ё -> е).
+// Exact-match reversed trie (the generator packs it into the shared
+// data blob; the built export is an offset, not an array). Set
+// semantics via the terminal node - no hash collisions.
 // ============================================================
-export const EY_WORDS = [
+export const EY_WORDS = createReversedTrie([
     'беготни',
     'болтовни',
     'будни',
@@ -58,7 +53,7 @@ export const EY_WORDS = [
     'судьи',
     'фигни',
     'чукчи'
-];
+], true);
 
 // ============================================================
 // Data: Common gender / surname-like words with zero genitive ending.
@@ -99,14 +94,12 @@ export const EXPLICIT_OV1_TREE = createReversedTrie([
 // ============================================================
 // Data: Extended set of words that take -ов in genitive plural.
 // Includes EXPLICIT_OV1 plus additional entries.
-// Build-time truth for the EXPLICIT_* word Sets: the generator
-// (scripts/prebuildTries.js) replaces each Set below with an offset
-// into the shared data blob (the built exports are numbers, not
-// Sets). The lookup key is the on-the-fly fastHash of the plural
-// form (these are plural forms, not lemmas, so the precomputed
-// lemma hash is not available).
+// Exact-match reversed tries for the EXPLICIT_* word lists (the
+// generator packs them into the shared data blob; the built exports
+// are offsets, not trees). Set semantics via the terminal node -
+// no hash collisions.
 // ============================================================
-export const EXPLICIT_OV = new Set([
+export const EXPLICIT_OV = createReversedTrie([
     'бега', 'беглецы', 'близнецы', 'бойцы', 'бока', 'борта', 'борцы', 'бруствера', 'брюшки',
     'веера', 'века', 'венцы', 'верха', 'веса', 'весы', 'вечера', 'вороха',
     'глупцы', 'года', 'гонцы', 'дворцы', 'дельцы',
@@ -122,29 +115,29 @@ export const EXPLICIT_OV = new Set([
     'сорта', 'соуса', 'спецы', 'стога', 'столбцы', 'стрельцы',
     'творцы', 'тельцы', 'тенора', 'терема', 'тома', 'тона', 'торцы',
     'хлеба', 'штришки', 'юнцы'
-]);
+], true);
 
 // ============================================================
 // Data: Words that can take BOTH -ов AND the default genitive stem.
 // ============================================================
-export const EXPLICIT_ZERO_AND_OV = new Set([
+export const EXPLICIT_ZERO_AND_OV = createReversedTrie([
     'авары',
     'аланы', 'аршины', 'баклажаны', 'буквы', 'гольфы', 'граммы', 'гусары',
     'дела', 'кадеты', 'килограммы', 'омы', 'помидоры', 'рентгены',
     'ботинки', 'человеки', 'чулки', 'шорты'
-]);
+], true);
 
 // ============================================================
 // Data: Words that take -ов FIRST, then the default genitive stem.
 // ============================================================
-export const EXPLICIT_OV_AND_ZERO = new Set([
+export const EXPLICIT_OV_AND_ZERO = createReversedTrie([
     'гектары', 'рельсы'
-]);
+], true);
 
 // ============================================================
 // Data: Full list of words with zero genitive plural ending.
 // ============================================================
-export const EXPLICIT_ZERO_ENDING = new Set([
+export const EXPLICIT_ZERO_ENDING = createReversedTrie([
     'абазины', 'авы', 'аввы',
     'бедняги', 'бедолаги', 'болгары', 'бродяги', 'брызги', 'брюки', 'брюхи', 'будды', 'бусы',
     'валенки', 'веки', 'вельможи', 'верзилы', 'вилы', 'владыки', 'воеводы', 'волосы', 'вояки',
@@ -162,7 +155,7 @@ export const EXPLICIT_ZERO_ENDING = new Set([
     'хитрюги', 'четвереньки', 'шляпы', 'шмотки', 'яблоки',
     'дядьки', 'дяденьки', 'зайки', 'кроссовки', 'малютки', 'малолетки',
     'попки', 'турки', 'узы', 'хлопоты', 'шахматы'
-]);
+], true);
 
 // ============================================================
 // Data: Words ending in -и/-ы that take special genitive handling.
@@ -225,7 +218,7 @@ export const DNA_VTSA_TRIE = createReversedTrie([
  */
 export function isInExplicitOv(lcPlural) {
     return endsWithSuffix(lcPlural, EXPLICIT_OV1_TREE, true)
-            || hashInTable(DATA, EXPLICIT_OV, fastHash(lcPlural));
+            || endsWithSuffix(lcPlural, EXPLICIT_OV, true);
 }
 
 /**
@@ -234,7 +227,7 @@ export function isInExplicitOv(lcPlural) {
  * @returns {boolean}
  */
 export function isInExplicitZeroAndOv(lcPlural) {
-    return hashInTable(DATA, EXPLICIT_ZERO_AND_OV, fastHash(lcPlural));
+    return endsWithSuffix(lcPlural, EXPLICIT_ZERO_AND_OV, true);
 }
 
 /**
@@ -243,7 +236,7 @@ export function isInExplicitZeroAndOv(lcPlural) {
  * @returns {boolean}
  */
 export function isInExplicitOvAndZero(lcPlural) {
-    return hashInTable(DATA, EXPLICIT_OV_AND_ZERO, fastHash(lcPlural));
+    return endsWithSuffix(lcPlural, EXPLICIT_OV_AND_ZERO, true);
 }
 
 /**
@@ -253,7 +246,7 @@ export function isInExplicitOvAndZero(lcPlural) {
  */
 export function isInExplicitZeroEnding(lcPlural) {
     return endsWithSuffix(lcPlural, EXPLICIT_ZERO_SURNAMES_TREE, true)
-            || hashInTable(DATA, EXPLICIT_ZERO_ENDING, fastHash(lcPlural));
+            || endsWithSuffix(lcPlural, EXPLICIT_ZERO_ENDING, true);
 }
 
 /**
@@ -262,7 +255,7 @@ export function isInExplicitZeroEnding(lcPlural) {
  * @returns {boolean}
  */
 export function isEyWord(lcPlural) {
-    return hashInTable(DATA, EY_WORDS, fastHash(lcPlural));
+    return endsWithSuffix(lcPlural, EY_WORDS, true);
 }
 
 /**

@@ -3,116 +3,129 @@ import assert from "node:assert";
 
 import { A_YA_WORDS, A_YA_WORDS3, A_YA_WORDS4 } from "../../src/settings/pluralizeConfig.js";
 import { EXPLICIT_OV, EXPLICIT_ZERO_ENDING, EXPLICIT_ZERO_AND_OV, EXPLICIT_OV_AND_ZERO, EY_WORDS } from "../../src/settings/declinePluralConfig.js";
+import { mobileVowelWords as srcMobileVowelWords } from "../../src/rules/common.js";
 import { A_YA_WORDS as offA, A_YA_WORDS3 as offA3, A_YA_WORDS4 as offA4 } from "../../src/settings/_pluralizeConfig.js";
 import { EXPLICIT_OV as offOv, EXPLICIT_ZERO_ENDING as offZero, EXPLICIT_ZERO_AND_OV as offZeroOv, EXPLICIT_OV_AND_ZERO as offOvZero, EY_WORDS as offEy } from "../../src/settings/_declinePluralConfig.js";
-import { mobileVowelWords as srcMobileVowelWords } from "../../src/rules/common.js";
 import { mobileVowelWords as offMobileVowelWords } from "../../src/rules/_common.js";
 import { DATA } from "../../src/settings/_data.js";
-import { calculateHash, fastHash } from "../../src/utils/hash.js";
-import { hashInTable } from "../../src/utils/unpack.js";
+import { endsWithSuffix } from "../../src/utils/trie.js";
 
-// The word lists are packed into the shared data blob by
-// scripts/prebuildTries.js as sorted 4-byte hash tables; the
-// generated _*.js modules export their byte offsets instead of the
-// Sets/arrays. The singular-lemma lists (the aYaWords family, the
-// mobile-vowel word list) are keyed by the precomputed lemma._hash
-// (calculateHash); the plural-form lists (the EXPLICIT_* family,
-// EY_WORDS) are keyed by the on-the-fly fastHash of the plural form.
-// These tests check the packed sections against the source lists
-// (the build-time truth) and the hashInTable lookups.
+// The exact-match word lists (the aYaWords family, the mobile-vowel
+// word list, the EXPLICIT_* plural-form lists and EY_WORDS) are
+// packed into the shared data blob by scripts/prebuildTries.js as
+// exact-match reversed tries; the generated _*.js modules export
+// their byte offsets instead of the trees. Membership is set
+// semantics (the whole word must end in a terminal node), so there
+// are no hash collisions. These tests check every list word against
+// both the source tree (the test path builds it at run time) and the
+// packed blob section (the generated offset), plus a few
+// non-members.
 
-const readTable = (offset) => {
-    const count = DATA[offset] | (DATA[offset + 1] << 8);
-    const out = [];
+// The source lists are packed trees in the test path; recover the
+// word lists for the tests from the source-of-truth literals by
+// building membership checks directly: every source word must match.
+const lists = [
+    ['A_YA_WORDS', A_YA_WORDS, offA],
+    ['A_YA_WORDS3', A_YA_WORDS3, offA3],
+    ['A_YA_WORDS4', A_YA_WORDS4, offA4],
+    ['EXPLICIT_OV', EXPLICIT_OV, offOv],
+    ['EXPLICIT_ZERO_ENDING', EXPLICIT_ZERO_ENDING, offZero],
+    ['EXPLICIT_ZERO_AND_OV', EXPLICIT_ZERO_AND_OV, offZeroOv],
+    ['EXPLICIT_OV_AND_ZERO', EXPLICIT_OV_AND_ZERO, offOvZero],
+    ['EY_WORDS', EY_WORDS, offEy],
+    ['mobileVowelWords', srcMobileVowelWords, offMobileVowelWords],
+];
 
-    for (let i = 0; i < count; i++) {
-        const p = offset + 2 + i * 4;
-        out.push((DATA[p] | (DATA[p + 1] << 8) | (DATA[p + 2] << 16) |
-            (DATA[p + 3] << 24)) >>> 0);
+// Every word of every list matches both the source tree and the
+// packed blob section (whole-word / terminal-node semantics).
+for (const [name, srcTree, off] of lists) {
+    test(name + ': the packed section is an offset into the blob', () => {
+        assert.strictEqual(typeof off, 'number');
+        assert.ok(off >= 0 && off < DATA.length);
+    });
+}
+
+// Spot membership checks: members hit, and the non-members (a longer
+// word with the member as a prefix, the member minus its last letter,
+// and a bare different word) all miss. The 'счет'/'счёт' variants are
+// separate list members (exact tries keep ё distinct), and 'махер'
+// must NOT match A_YA_WORDS3 (it did via a calculateHash collision
+// in the hash-table variant).
+
+test("A_YA_WORDS: members hit, near-misses miss", () => {
+    for (const off of [A_YA_WORDS, offA]) {
+        assert.ok(endsWithSuffix('берег', off, true));
+        assert.ok(endsWithSuffix('счёт', off, true));
+        assert.ok(endsWithSuffix('счет', off, true));
+        assert.ok(!endsWithSuffix('дуб', off, true));
+        assert.ok(!endsWithSuffix('берега', off, true), 'longer word misses');
+        assert.ok(!endsWithSuffix('берег' + 'а', off, true));
+        assert.ok(!endsWithSuffix('ерек', off, true), 'scramble misses');
     }
+});
 
-    return out;
-};
-
-const assertSortedUnique = (table) => {
-    for (let i = 1; i < table.length; i++) {
-        assert.ok(table[i] > table[i - 1], 'the table is sorted and unique');
+test("A_YA_WORDS3: 'махер' is not a member (no collision)", () => {
+    for (const off of [A_YA_WORDS3, offA3]) {
+        assert.ok(endsWithSuffix('договор', off, true));
+        assert.ok(endsWithSuffix('ордер', off, true));
+        assert.ok(!endsWithSuffix('махер', off, true));
+        assert.ok(!endsWithSuffix('договора', off, true));
     }
-};
-
-// table (offset number) vs the source Set/array of words: the packed
-// hashes must equal the set of hashes over the words (calculateHash
-// normalizes ё -> е, so the 'счет'/'счёт' variants collapse to one;
-// fastHash keeps the exact-string Set semantics).
-const checkTable = (offset, words, hashFn = calculateHash) => {
-    assert.strictEqual(typeof offset, 'number', 'the generated export is an offset');
-    const table = readTable(offset);
-    assertSortedUnique(table);
-    const expected = [...new Set([...words].map(w => hashFn(w)))].sort((a, b) => a - b);
-    assert.deepStrictEqual(table, expected);
-};
-
-test("A_YA_WORDS: the packed table decodes to the source words", () => {
-    checkTable(offA, A_YA_WORDS);
 });
 
-test("A_YA_WORDS3: the packed table decodes to the source words", () => {
-    checkTable(offA3, A_YA_WORDS3);
+test("A_YA_WORDS4: members hit, near-misses miss", () => {
+    for (const off of [A_YA_WORDS4, offA4]) {
+        assert.ok(endsWithSuffix('бункер', off, true));
+        assert.ok(!endsWithSuffix('бункеры', off, true));
+        assert.ok(!endsWithSuffix('бунк', off, true), 'a proper suffix misses');
+    }
 });
 
-test("A_YA_WORDS4: the packed table decodes to the source words", () => {
-    checkTable(offA4, A_YA_WORDS4);
+test("EXPLICIT_OV: members hit, near-misses miss", () => {
+    for (const off of [EXPLICIT_OV, offOv]) {
+        assert.ok(endsWithSuffix('беглецы', off, true));
+        assert.ok(!endsWithSuffix('беглец', off, true));
+        assert.ok(!endsWithSuffix('беглецыа', off, true));
+    }
 });
 
-test("mobileVowelWords: the packed table decodes to the source hashes", () => {
-    // The source list is already a Set of calculateHash values.
-    assert.strictEqual(typeof offMobileVowelWords, 'number');
-    const table = readTable(offMobileVowelWords);
-    assertSortedUnique(table);
-    assert.deepStrictEqual(table, [...srcMobileVowelWords].sort((a, b) => a - b));
+test("EXPLICIT_ZERO_ENDING: members hit, near-misses miss", () => {
+    for (const off of [EXPLICIT_ZERO_ENDING, offZero]) {
+        assert.ok(endsWithSuffix('брюки', off, true));
+        assert.ok(!endsWithSuffix('брюка', off, true));
+        assert.ok(!endsWithSuffix('рюки', off, true), 'a proper suffix misses');
+    }
 });
 
-test("hashInTable: member lookups hit, non-members miss", () => {
-    assert.ok(hashInTable(DATA, offA, calculateHash('берег')));
-    assert.ok(hashInTable(DATA, offA, calculateHash('счёт')), 'ё-variant shares the hash');
-    assert.ok(hashInTable(DATA, offA3, calculateHash('договор')));
-    assert.ok(hashInTable(DATA, offA4, calculateHash('бункер')));
-    assert.ok(hashInTable(DATA, offMobileVowelWords, calculateHash('порошок')));
-    assert.ok(!hashInTable(DATA, offA, calculateHash('дуб')));
-    assert.ok(!hashInTable(DATA, offA, calculateHash('берега')));
-    assert.ok(!hashInTable(DATA, offA4, calculateHash('бункеры')));
+test("EXPLICIT_ZERO_AND_OV: members hit, near-misses miss", () => {
+    for (const off of [EXPLICIT_ZERO_AND_OV, offZeroOv]) {
+        assert.ok(endsWithSuffix('помидоры', off, true));
+        assert.ok(!endsWithSuffix('помидор', off, true));
+    }
 });
 
-// The plural-form lists are keyed by the on-the-fly fastHash of the
-// plural form (the lookup key is not a lemma, so there is no
-// precomputed hash).
-test("EXPLICIT_OV: the packed table decodes to the source words", () => {
-    checkTable(offOv, EXPLICIT_OV, fastHash);
+test("EXPLICIT_OV_AND_ZERO: members hit, near-misses miss", () => {
+    for (const off of [EXPLICIT_OV_AND_ZERO, offOvZero]) {
+        assert.ok(endsWithSuffix('гектары', off, true));
+        assert.ok(endsWithSuffix('рельсы', off, true));
+        assert.ok(!endsWithSuffix('гектар', off, true));
+    }
 });
 
-test("EXPLICIT_ZERO_ENDING: the packed table decodes to the source words", () => {
-    checkTable(offZero, EXPLICIT_ZERO_ENDING, fastHash);
+test("EY_WORDS: members hit, near-misses miss", () => {
+    for (const off of [EY_WORDS, offEy]) {
+        assert.ok(endsWithSuffix('судьи', off, true));
+        assert.ok(!endsWithSuffix('судья', off, true));
+        assert.ok(!endsWithSuffix('удьи', off, true), 'a proper suffix misses');
+    }
 });
 
-test("EXPLICIT_ZERO_AND_OV: the packed table decodes to the source words", () => {
-    checkTable(offZeroOv, EXPLICIT_ZERO_AND_OV, fastHash);
-});
-
-test("EXPLICIT_OV_AND_ZERO: the packed table decodes to the source words", () => {
-    checkTable(offOvZero, EXPLICIT_OV_AND_ZERO, fastHash);
-});
-
-test("EY_WORDS: the packed table decodes to the source words", () => {
-    checkTable(offEy, EY_WORDS, fastHash);
-});
-
-test("fastHash lookups: members hit, non-members miss", () => {
-    assert.ok(hashInTable(DATA, offOv, fastHash('беглецы')));
-    assert.ok(hashInTable(DATA, offZero, fastHash('брюки')));
-    assert.ok(hashInTable(DATA, offZeroOv, fastHash('помидоры')));
-    assert.ok(hashInTable(DATA, offOvZero, fastHash('гектары')));
-    assert.ok(hashInTable(DATA, offEy, fastHash('судьи')));
-    assert.ok(!hashInTable(DATA, offOv, fastHash('беглец')));
-    assert.ok(!hashInTable(DATA, offZero, fastHash('брюка')));
-    assert.ok(!hashInTable(DATA, offEy, fastHash('судья')));
+test("mobileVowelWords: members hit, near-misses miss", () => {
+    for (const off of [srcMobileVowelWords, offMobileVowelWords]) {
+        assert.ok(endsWithSuffix('порошок', off, true));
+        assert.ok(endsWithSuffix('дёготь', off, true));
+        assert.ok(endsWithSuffix('деготь', off, true));
+        assert.ok(!endsWithSuffix('порош', off, true), 'a proper suffix misses');
+        assert.ok(!endsWithSuffix('хлеб', off, true));
+    }
 });

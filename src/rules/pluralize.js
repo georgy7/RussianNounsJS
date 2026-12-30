@@ -315,7 +315,7 @@ function pluralizeDeclension1(engine, lemma, word, lcWord, stem, lcStem,
         }
 
         // Rule M5: aYaWords family (words ending in -а/-я in plural)
-        const aYaCategory = getAYaWordsCategory(lemma);
+        const aYaCategory = getAYaWordsCategory(lcWord);
         const matchesAYaWords2Flag = matchesAYaWords2(lcWord, lemma);
 
         if (aYaCategory !== 0 || matchesAYaWords2Flag) {

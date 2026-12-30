@@ -2,9 +2,6 @@ import { FEM, MASC, NEU, COM } from "../Gender.js";
 import { NO_DATA, STEM, STEM_MORE, ENDING_MORE, ENDING } from "../StressDictionary.js";
 import { getIntGender } from "../Lemma.js";
 import { createReversedTrie, endsWithSuffix } from "../utils/trie.js";
-import { calculateHash } from "../utils/hash.js";
-import { DATA } from "../settings/_data.js";
-import { hashInTable } from "../utils/unpack.js";
 import { bincludes, lcBit, vowels, consonantsExceptJ, letterMask } from "../utils/alphabet.js";
 import { upperLike } from "../utils/letterCase.js";
 import { init, last, takeLast, dropLast, charFromEnd, endsWithAny, unYo } from "../utils/strings.js";
@@ -55,14 +52,14 @@ export const egoSoftTree = createReversedTrie([
 
 // Stemmer data
 //
-// Build-time truth for the mobile-vowel word list. The generator
-// (scripts/prebuildTries.js) replaces the Set below with an offset into
-// the shared data blob: the words are packed as a sorted 4-byte
-// calculateHash table (the mobileVowelWords export in the built bundle
-// is a number, not a Set). Lookup is a binary search over the table via
-// hashInTable; the 512-byte Bloom filter that used to guard the Set is
-// gone (the path is cold and the binary search is its own guard).
-export const mobileVowelWords = new Set(['бубен', 'бугор',
+// Build-time truth for the mobile-vowel word list: an exact-match
+// reversed trie (the generator, scripts/prebuildTries.js, packs it
+// into the shared data blob; the built export is an offset, not a
+// tree). The whole word must match a terminal node - set semantics,
+// no hash collisions. The 512-byte Bloom filter that used to guard
+// the old Set is gone (the path is cold and the trie walk is its own
+// guard).
+export const mobileVowelWords = createReversedTrie(['бубен', 'бугор',
     'ветер', 'вошь', 'вымысел', 'горшок',
     'деготь', 'дёготь',
     'дятел', 'домысел', 'замысел',
@@ -73,7 +70,7 @@ export const mobileVowelWords = new Set(['бубен', 'бугор',
     'сон', 'стебель', 'стишок',
     'угол', 'умысел', 'хребет', 'церковь', 'шов',
     'ковер', 'овес', 'костер'
-].map(calculateHash));
+], true);
 
 const mobileVowelSuffixes = createReversedTrie([
     'овёс', 'ковёр', 'костёр',
@@ -132,7 +129,7 @@ const en2a2b = [
 ];
 
 export function getStemSoftSign(lemma, word, lcWord) {
-    if (hashInTable(DATA, mobileVowelWords, lemma._hash) || endsWithSuffix(lcWord, mobileVowelSuffixes)) {
+    if (endsWithSuffix(lcWord, mobileVowelWords, true) || endsWithSuffix(lcWord, mobileVowelSuffixes)) {
         return dropLast(word, 3) + charFromEnd(word, 2);
     } else if (lcWord.endsWith('ень') &&
             (getIntGender(lemma) === MASC) &&
@@ -154,7 +151,7 @@ export function hasMobileVowel(lemma, lcWord, lcLastBit) {
         (
             ((mobileVowelWordLetters & lcLastBit) !== 0) &&
             (
-                hashInTable(DATA, mobileVowelWords, lemma._hash) ||
+                endsWithSuffix(lcWord, mobileVowelWords, true) ||
                 (lemma.isAnimate() && lcWord.endsWith('посол'))
             )
         );

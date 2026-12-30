@@ -11,8 +11,6 @@
  */
 
 import { createReversedTrie, endsWithSuffix } from '../utils/trie.js';
-import { DATA } from './_data.js';
-import { hashInTable } from '../utils/unpack.js';
 import { charFromEnd, hasChar, endsWithAny } from '../utils/strings.js';
 
 // ============================================================
@@ -36,13 +34,13 @@ export const YA_D1_SOFT_STEM_TRIE = createReversedTrie([
 
 // ============================================================
 // Data: Masculine words that end in -а/-я in plural.
-// Build-time truth for the aYaWords lists: the generator
-// (scripts/prebuildTries.js) replaces each Set below with an offset into
-// the shared data blob (the built exports are numbers, not Sets). The
-// lookup key is the lemma's precomputed _hash (all entries are singular
-// lemmas), so getAYaWordsCategory takes the lemma, not the word string.
+// Build-time truth for the aYaWords lists: exact-match reversed
+// tries (the generator, scripts/prebuildTries.js, packs them into
+// the shared data blob; the built exports are offsets, not trees).
+// The whole word must match a terminal node - set semantics, no
+// hash collisions.
 // ============================================================
-export const A_YA_WORDS = new Set([
+export const A_YA_WORDS = createReversedTrie([
     'берег', 'бок', 'борт',
     'век', 'вес',
     'веер',
@@ -60,7 +58,7 @@ export const A_YA_WORDS = new Set([
     'терем',
     'том',
     'холод', 'хутор', 'цвет', 'череп'
-]);
+], true);
 
 // ============================================================
 // Data: Suffix-based matching for masculine -а/-я words.
@@ -81,7 +79,7 @@ const A_YA_WORDS2_SUFFIXES_ANIMATE = createReversedTrie([
 // Data: Words where -а/-я is MORE common, but -и/-ы is also valid.
 // These get both forms.
 // ============================================================
-export const A_YA_WORDS3 = new Set([
+export const A_YA_WORDS3 = createReversedTrie([
     'адрес',
     'договор',
     'буфер',
@@ -100,13 +98,13 @@ export const A_YA_WORDS3 = new Set([
     'хлеб',
     'юнкер',
     'ястреб'
-]);
+], true);
 
 // ============================================================
 // Data: Words where -и/-ы is MORE common, but -а/-я is also valid.
 // -и/-ы is checked first.
 // ============================================================
-export const A_YA_WORDS4 = new Set([
+export const A_YA_WORDS4 = createReversedTrie([
     'бункер',
     'вымпел',
     'год',
@@ -116,7 +114,7 @@ export const A_YA_WORDS4 = new Set([
     'писарь', 'пудель',
     'токарь', 'тополь',
     'шторм', 'штуцер'
-]);
+], true);
 
 // ============================================================
 // Data: Special masculine words with irregular plural stems.
@@ -208,16 +206,15 @@ export function isYa3Pattern(lcWord) {
 
 /**
  * Check if a word is in the aYaWords family (any of the 3 exact-match
- * sets; the 4th member is the aYaWords2 suffix tries).
- * @param {Object} lemma - The lemma object (the lookup key is its
- * precomputed _hash)
+ * tries; the 4th member is the aYaWords2 suffix tries).
+ * @param {string} lcWord - lowercase word
  * @returns {number} - 0 if not in any aYaWords set, 1 if aYaWords, 3 if
  * aYaWords3, 4 if aYaWords4
  */
-export function getAYaWordsCategory(lemma) {
-    if (hashInTable(DATA, A_YA_WORDS, lemma._hash)) return 1;
-    if (hashInTable(DATA, A_YA_WORDS3, lemma._hash)) return 3;
-    if (hashInTable(DATA, A_YA_WORDS4, lemma._hash)) return 4;
+export function getAYaWordsCategory(lcWord) {
+    if (endsWithSuffix(lcWord, A_YA_WORDS, true)) return 1;
+    if (endsWithSuffix(lcWord, A_YA_WORDS3, true)) return 3;
+    if (endsWithSuffix(lcWord, A_YA_WORDS4, true)) return 4;
     return 0;
 }
 
