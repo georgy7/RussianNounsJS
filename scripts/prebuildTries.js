@@ -423,7 +423,7 @@ for (const rel of FILES) {
         bytes[p + 11] = (e.c2 >> 16) & 0xFF;
     });
 
-    items.push({ file: 'settings/locativeDictionary.js', kind: 'locative table', bytes });
+    items.push({ file: 'settings/locativeDictionary.js', kind: 'locative table', bytes, note: '12-byte records: [msb:2][hash:4][c1:3][c2:3], sorted by key' });
 }
 
 // The irregular-noun exceptions: four sections packed from the
@@ -466,11 +466,19 @@ const hex = Array.from(blob)
 // Write data-packing.log (the project root) - a human-readable map of
 // the blob, so the packed bytes can be inspected without decoding the
 // builds: the same hex stream (chunked at HEX_CHUNK, like in the
-// builds, without the JS syntax) broken up per section. When a
-// section starts in the middle of a chunk line, the hex of that line
-// is left-padded with dots (the same number as the characters the
-// previous section left on the line) so the columns stay aligned -
-// it is visually obvious that the line continues the same chunk.
+// builds, without the JS syntax) broken up per section. Each section
+// gets its name/constant, file, offset and length (and a short note
+// about the storage format, when the format is non-obvious).
+// Chunk-line alignment: when a section starts in the middle of a
+// chunk line, the hex of that line is left-padded with dots (as many
+// as the characters the previous section left on the line) so the
+// columns stay aligned; when a section ends in the middle of a chunk
+// line, the line is right-padded with dots up to the full chunk
+// width - it is visually obvious that the line is incomplete.
+// The "irregularNouns forms" section (the CP1251 form string table)
+// gets a decoded column on the right, the way mc/nc show a hex +
+// text view: printable CP1251 characters as UTF-8 text, everything
+// else (lengths and counts) as dots. The log is written in UTF-8.
 // The standard builds only: the Espruino variant ships the blob as
 // the raw .bin file and the log would describe a file that is not in
 // the build artifacts.
@@ -480,6 +488,59 @@ if (!ESPRUINO) {
     const rule = '='.repeat(72);
     const thin = '-'.repeat(72);
     const logLines = [];
+
+    // CP1251 byte -> the UTF-8 character (for the decoded column of
+    // the CP1251 form string table); the non-printable bytes are
+    // shown as dots.
+    const cp1251Char = (b) => {
+        if (b >= 0x20 && b < 0x7F) return String.fromCharCode(b);
+        if (b === 0x97) return '\u2014';
+        if (b === 0xA8) return '\u0401';
+        if (b === 0xAB) return '\u00AB';
+        if (b === 0xB8) return '\u0451';
+        if (b === 0xBB) return '\u00BB';
+        if (b >= 0xC0 && b <= 0xDF) return String.fromCharCode(0x0410 + (b - 0xC0));
+        if (b >= 0xE0 && b <= 0xFF) return String.fromCharCode(0x0430 + (b - 0xE0));
+        return '.';
+    };
+
+    // Decode the CP1251 bytes of a hex piece (an even number of hex
+    // characters) into the text of the decoded column, left-padded
+    // with spaces so the characters sit under their hex digits (the
+    // piece starts at the column col in the chunk grid).
+    const decodeCp1251 = (hexPiece, col) => {
+        let s = ' '.repeat(col / 2);
+
+        for (let i = 0; i < hexPiece.length; i += 2) {
+            s += cp1251Char(parseInt(hexPiece.slice(i, i + 2), 16));
+        }
+
+        return s;
+    };
+
+    // Word-wrap a note to the chunk width (with the given indent).
+    const wrapNote = (s, indent) => {
+        const limit = W - indent.length;
+        const lines = [];
+        let cur = '';
+
+        for (const word of s.split(' ')) {
+            if (cur === '') {
+                cur = word;
+            } else if ((cur + ' ' + word).length <= limit) {
+                cur += ' ' + word;
+            } else {
+                lines.push(indent + cur);
+                cur = word;
+            }
+        }
+
+        if (cur !== '') {
+            lines.push(indent + cur);
+        }
+
+        return lines;
+    };
 
     logLines.push(rule);
     logLines.push('Data blob packing log');
@@ -494,12 +555,21 @@ if (!ESPRUINO) {
 
     for (const item of items) {
         logLines.push((item.name ? item.name + ' ' : '') + item.kind);
-        logLines.push('  file: ' + item.file
-            + '   offset: ' + item.offset
+        logLines.push('  file: ' + item.file);
+        logLines.push('  offset: ' + item.offset
             + '   length: ' + item.bytes.length + ' bytes'
             + ' (' + (item.bytes.length * 2) + ' hex characters)');
 
+        if (item.note) {
+            for (const line of wrapNote(item.note, '  ')) {
+                logLines.push(line);
+            }
+        }
+
         const h = Buffer.from(item.bytes).toString('hex');
+        // The CP1251 form string table gets the decoded column on the
+        // right (the mc/nc hex+text view).
+        const ascii = item.kind === 'irregularNouns forms';
         let i = 0;
 
         while (i < h.length) {
@@ -507,12 +577,26 @@ if (!ESPRUINO) {
             // The first line of the section, when it starts in the
             // middle of a chunk line: left-pad with dots so the hex
             // ends at the right edge, aligned with the other lines.
-            const prefix = (i === 0 && col > 0) ? '.'.repeat(col) : '';
+            const leftPad = (i === 0 && col > 0) ? '.'.repeat(col) : '';
             const piece = h.slice(i, i + take);
 
-            logLines.push(prefix + piece);
+            let line = leftPad + piece;
             i += piece.length;
-            col = (col + piece.length) % W;
+            const newCol = (col + piece.length) % W;
+
+            // The last line of the section, when it ends in the
+            // middle of a chunk line: right-pad with dots up to the
+            // full chunk width.
+            if (i >= h.length && newCol > 0) {
+                line += '.'.repeat(W - newCol);
+            }
+
+            if (ascii) {
+                line = (line + '  | ' + decodeCp1251(piece, col)).trimEnd();
+            }
+
+            logLines.push(line);
+            col = newCol;
         }
 
         logLines.push('');
