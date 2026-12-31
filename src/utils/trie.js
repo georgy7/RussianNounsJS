@@ -207,10 +207,34 @@ export function endsWithSuffix(word, trie, entireWord) {
     return _endsWith(word, trie, 0, entireWord);
 }
 
+/**
+ * Like endsWithSuffix(word, trie, true), but returns the terminal
+ * node number (0-based, the virtual root is node 0... node numbers
+ * count the root, so a first-level child is node 1) the walk ended
+ * at, or -1. The node number indexes the terminal value tables that
+ * the build-time packs next to the tree (see
+ * settings/_irregularNouns.js).
+ *
+ * @param {string} word The lower-case word (ё is NOT normalized).
+ * @param {number|Uint8Array} trie The tree offset or the standalone
+ * packed tree.
+ * @returns {number} The terminal node number, or -1.
+ */
+export function terminalNode(word, trie) {
+    if (typeof trie === 'number') {
+        if (_data === null) {
+            throw new Error('terminalNode: the data blob is not registered yet');
+        }
+        return _endsWith(word, _data, trie, true, true);
+    }
+    return _endsWith(word, trie, 0, true, true);
+}
+
 // The actual walk. `data` is the packed byte sequence (a standalone
 // tree or the shared blob), `off` the byte offset of the tree's
-// header within it (0 for a standalone tree).
-function _endsWith(word, data, off, entireWord) {
+// header within it (0 for a standalone tree), `returnNode` returns
+// the terminal node number (or -1) instead of a boolean.
+function _endsWith(word, data, off, entireWord, returnNode) {
     entireWord = (true === entireWord);
 
     const n = data[off] | (data[off + 1] << 8);
@@ -267,10 +291,10 @@ function _endsWith(word, data, off, entireWord) {
             }
         }
 
-        if (!c) return false; // no child with the looked-up code
+        if (!c) return returnNode ? -1 : false; // no child with the looked-up code
         // In the entireWord mode a terminal node on the way is not the
         // answer yet: the whole word may be stored deeper in the trie.
-        if (terminal && (!entireWord || 0 === k)) return true;
+        if (terminal && (!entireWord || 0 === k)) return returnNode ? c : true;
 
         z = pos; // the node's 0-bit, found by the scan
 
@@ -322,5 +346,5 @@ function _endsWith(word, data, off, entireWord) {
         s = sNew;
         r = rNew;
     }
-    return false;
+    return returnNode ? -1 : false;
 }

@@ -24,7 +24,7 @@ import { unique } from '../utils/lists.js';
 import { bincludes, vowels } from '../utils/alphabet.js';
 import { toLowerCaseRu, upperLike } from '../utils/letterCase.js';
 import { init, last, takeLast, dropLast, hasChar, endsWithAny, unYo } from '../utils/strings.js';
-import { getPluralForms } from '../settings/irregularNouns.js';
+import { getPluralForms } from '../settings/_irregularNouns.js';
 import { NOM } from '../caseNumbers.js';
 import {
     YA_D1_SOFT_STEM_TRIE,

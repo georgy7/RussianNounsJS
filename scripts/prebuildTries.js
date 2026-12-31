@@ -37,6 +37,13 @@ import { createReversedTrie } from '../src/utils/trie.js';
 import { BloomFilter } from '../src/utils/bloom.js';
 import { calculateHash } from '../src/utils/hash.js';
 import { buildDefaultLocativeMap } from './locativeEntries.js';
+import {
+    packIrregularTrie,
+    packIrregularValues,
+    packIrregularForms,
+    packIrregularBloom
+} from '../src/utils/irregularPack.js';
+import { MASC, FEM, NEU } from '../src/Gender.js';
 
 const ESPRUINO = process.argv.includes('--espruino');
 
@@ -231,6 +238,40 @@ function packHashTable(sorted) {
 }
 
 // ------------------------------------------------------------------
+/**
+ * Extract the IRREGULAR_NOUNS data object from the source module's
+ * text. The module cannot be imported directly: it imports
+ * settings/_data.js, which does not exist in a clean checkout (the
+ * same reason the locative generator code lives in this script).
+ * The computed [MASC]/[FEM]/[NEU] keys are evaluated with the
+ * Gender.js values.
+ */
+function parseIrregularData(text) {
+    const marker = 'export const IRREGULAR_NOUNS = ';
+    const start = text.indexOf(marker);
+
+    if (start < 0) {
+        throw new Error('irregularNouns: the IRREGULAR_NOUNS export is missing from settings/irregularNouns.js');
+    }
+
+    const objStart = text.indexOf('{', start + marker.length);
+    let depth = 0;
+
+    for (let i = objStart; i < text.length; i++) {
+        if (text[i] === '{') depth++;
+        else if (text[i] === '}') {
+            depth--;
+
+            if (depth === 0) {
+                return new Function('MASC', 'FEM', 'NEU',
+                    'return (' + text.slice(objStart, i + 1) + ')')(MASC, FEM, NEU);
+            }
+        }
+    }
+
+    throw new Error('irregularNouns: unbalanced braces in the IRREGULAR_NOUNS literal');
+}
+
 // Pass 1: collect every item (the tries, then the uForm Bloom
 // filter) in a fixed order and compute the packed bytes.
 // ------------------------------------------------------------------
@@ -371,6 +412,24 @@ for (const rel of FILES) {
     items.push({ file: 'settings/locativeDictionary.js', kind: 'locative table', bytes });
 }
 
+// The irregular-noun exceptions: four sections packed from the
+// build-time truth (the IRREGULAR_NOUNS object in
+// settings/irregularNouns.js) by the shared packers in
+// utils/irregularPack.js - all keyed so that no hash of a
+// corpus/user word can collide with the data (the lemmas are an
+// exact-match reversed trie; the forms are a string table; the
+// section formats are documented in utils/irregularPack.js).
+{
+    const file = 'settings/irregularNouns.js';
+    const srcText = fs.readFileSync(path.join(SRC, file), 'utf8');
+    const irregularData = parseIrregularData(srcText);
+
+    items.push({ file, kind: 'exact trie', bytes: packIrregularTrie(irregularData) });
+    items.push({ file, kind: 'irregularNouns values', bytes: packIrregularValues(irregularData) });
+    items.push({ file, kind: 'irregularNouns forms', bytes: packIrregularForms(irregularData) });
+    items.push({ file, kind: 'irregularNouns Bloom filter', bytes: packIrregularBloom(irregularData) });
+}
+
 // Assign the byte offsets and build the single blob.
 let total = 0;
 for (const item of items) {
@@ -398,14 +457,17 @@ const dataLines = [
     '//',
     '// The single packed data blob: ' + items.filter(i => i.kind.includes('trie')).length
         + ' reversed tries (LOUDS, Jacobson 1989,',
-    '// doi:10.1109/SFCS.1989.63533), the uForm and the stress',
-    '// Bloom filters (512 bytes each, a fixed size that needs no',
-    '// header), the locative table (a 2-byte count, then 12-byte',
+    '// doi:10.1109/SFCS.1989.63533), the uForm, the stress and the',
+    '// irregular-noun Bloom filters (512 bytes each, a fixed size',
+    '// that needs no header), the locative table (a 2-byte count,',
+    '// then 12-byte',
     '// records: [msb:2][hash:4][config1:3][config2:3], sorted by the',
     '// key), and the stressHashesA/B hash tables (a 2-byte count,',
     '// then 4-byte hashes each, sorted), and the exact-match word',
     '// tries (the aYaWords, mobile-vowel and EXPLICIT_* word lists -',
-    '// full words, set semantics via the terminal node).',
+    '// full words, set semantics via the terminal node), and the',
+    '// irregular-noun sections (a terminal value table and a CP1251',
+    '// form string table).',
     '// The _*.js modules export the byte offset of their item into',
     '// this blob; utils/trie.js registers the blob at load time and',
     '// the walks read it by index, utils/bloom.js takes the blob and',
@@ -459,6 +521,92 @@ for (const item of items) {
 dataLines.push('');
 
 fs.writeFileSync(path.join(SRC, 'settings', '_data.js'), dataLines.join('\n'));
+
+// Pass 2b: write settings/_irregularNouns.js - the source module
+// copy-transformed (like the other _*.js files): the four packer
+// calls become the byte offsets of the packed sections (in the
+// generated file a section is a number, in the source a byte array)
+// and the IRREGULAR_NOUNS object is dropped (it is the build-time
+// truth only). The runtime code is the same in both files - a
+// section is read via sectionByte(), which branches on the type.
+{
+    const file = 'settings/irregularNouns.js';
+    const srcText = fs.readFileSync(path.join(SRC, file), 'utf8');
+    const iItems = items.filter(x => x.file === file);
+    const off = {};
+
+    for (const item of iItems) {
+        off[item.kind] = item.offset;
+    }
+
+    for (const kind of ['exact trie', 'irregularNouns values', 'irregularNouns forms', 'irregularNouns Bloom filter']) {
+        if (off[kind] === undefined) {
+            throw new Error('irregularNouns: a packed section is missing');
+        }
+    }
+
+    const replacements = {
+        'packIrregularTrie(IRREGULAR_NOUNS)': String(off['exact trie']),
+        'packIrregularValues(IRREGULAR_NOUNS)': String(off['irregularNouns values']),
+        'packIrregularForms(IRREGULAR_NOUNS)': String(off['irregularNouns forms']),
+        'packIrregularBloom(IRREGULAR_NOUNS)': String(off['irregularNouns Bloom filter'])
+    };
+
+    let out = srcText;
+
+    for (const [call, offset] of Object.entries(replacements)) {
+        if (!out.includes(call)) {
+            throw new Error('irregularNouns: the "' + call + '" call is missing from the source module');
+        }
+
+        out = out.replace(call, offset);
+    }
+
+    // Drop the IRREGULAR_NOUNS object (the build-time truth).
+    const marker = 'export const IRREGULAR_NOUNS = ';
+    const start = out.indexOf(marker);
+
+    if (start < 0) {
+        throw new Error('irregularNouns: the IRREGULAR_NOUNS export is missing from the source module');
+    }
+
+    const objStart = out.indexOf('{', start + marker.length);
+    let depth = 0, objEnd = -1;
+
+    for (let i = objStart; i < out.length; i++) {
+        if (out[i] === '{') depth++;
+        else if (out[i] === '}') {
+            depth--;
+
+            if (depth === 0) {
+                objEnd = i;
+                break;
+            }
+        }
+    }
+
+    if (objEnd < 0) {
+        throw new Error('irregularNouns: unbalanced braces in the IRREGULAR_NOUNS literal');
+    }
+
+    let tail = objEnd + 1;
+
+    if (out[tail] === ';') tail++; // the statement's semicolon
+
+    out = out.slice(0, start)
+        + '// The IRREGULAR_NOUNS data object is the build-time truth\n'
+        + '// in the source module; in this (generated) variant its\n'
+        + '// packed sections are the four offsets above.\n'
+        + out.slice(tail);
+
+    out = '// Generated by scripts/prebuildTries.js - do not edit.\n'
+        + out;
+
+    fs.writeFileSync(
+        path.join(path.dirname(path.join(SRC, file)), '_' + path.basename(file)),
+        out);
+}
+
 
 // The raw bytes of the blob (the Espruino Storage file). Written
 // only for the --espruino variant (the hex builds need no separate
