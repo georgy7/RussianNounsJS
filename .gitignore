@@ -7,5 +7,7 @@ opencorpora-testing/
 __pycache__/
 src/**/_*.js
 
+data-packing.log
+
 dist/*.tmp
 dist/*.map

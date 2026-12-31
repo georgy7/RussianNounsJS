@@ -20,6 +20,12 @@
  *     npm run build        # the release builds, no .map files
  *     DEBUG=1 npm run build  # debuggable builds with valid .map files
  *
+ * In the release mode the "//# sourceMappingURL=..." comment at the
+ * bottom of every build is removed too: it would point at a .map
+ * file that no longer exists. (The RUSNOUNS.JS build, derived from
+ * the ES5 bundle here, inherits both the splitting and the comment
+ * removal.)
+ *
  * It runs after rollup and before scripts/buildRusNouns.js, so
  * RUSNOUNS.JS (built from the ES5 bundle) inherits the formatting.
  * The Espruino build needs no treatment: its blob lives in the
@@ -51,7 +57,7 @@ const debug = process.env.DEBUG === '1';
 
 for (const name of FILES) {
     const p = path.join(distDir, name);
-    const text = fs.readFileSync(p, 'utf8');
+    let text = fs.readFileSync(p, 'utf8');
 
     let best = null;
     for (const m of text.matchAll(HEX_ARRAY_RE)) {
@@ -71,6 +77,18 @@ for (const name of FILES) {
 
     const chunks = best[1].match(/"[0-9a-f]+"/g);
     const reformed = '[' + chunks.join(',\n') + ']';
+
+    // The "//# sourceMappingURL=..." comment at the bottom of the
+    // build points at the .map file that the step below removes - a
+    // dead reference, so it goes too. It is the last line of the
+    // file, after the blob line, so stripping it does not shift the
+    // offsets computed above.
+    const sm = text.match(/\/\/# sourceMappingURL=[^\n]*\n?$/);
+
+    if (sm) {
+        text = text.slice(0, text.length - sm[0].length);
+    }
+
     fs.writeFileSync(
         p,
         text.slice(0, best.index) + reformed + text.slice(best.index + best[0].length),
@@ -85,5 +103,6 @@ for (const name of FILES) {
     }
 
     console.log('formatted ' + name + ': ' + chunks.length
-        + ' chunks on separate lines (was ' + best[0].length + ' chars on one)');
+        + ' chunks on separate lines (was ' + best[0].length + ' chars on one)'
+        + (sm ? '; the sourceMappingURL comment removed' : ''));
 }

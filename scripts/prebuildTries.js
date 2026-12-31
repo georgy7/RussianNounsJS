@@ -52,9 +52,14 @@ const ESPRUINO = process.argv.includes('--espruino');
 // (each access allocates ~string-size temporaries that accumulate
 // until the GC runs), so the load-time decode (unpackHex) makes
 // ~blobBytes*2 such calls and its peak RSS is ~calls * chunk length:
-// measured with the ~10.7KB blob, mujs peak RSS is ~11.6MB with 512
-// chunks, ~7.8MB with 128 and ~6.8MB with 64 (a single 21.5k-char
-// string peaks at ~246MB).
+// measured with the ~10.7KB blob, mujs 1.3.3 peak RSS is ~11.6MB
+// with 512 chunks, ~7.8MB with 128 and ~6.8MB with 64 (a single
+// 21.5k-char string peaks at ~246MB). The old mujs 1.0.5 (jSH 0.99)
+// has no such pathology, but the newer mujs 1.3.11 (jSH 0.999) does:
+// on a DOSBox 486 the ~10.7KB blob takes ~13.6MB of RAM with 512-char
+// chunks and ~6.3MB with 64-char ones, so 64 is the standard width
+// (it fits the 8MB jSH memory limit; 32/16 save little more RAM at
+// the cost of ~0.5KB of gzip per step).
 const HEX_CHUNK = 64;
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(HERE, '..', 'src');
@@ -291,8 +296,12 @@ for (const rel of FILES) {
     const fileItems = [];
 
     for (const call of calls) {
+        // The constant name (for data-packing.log): the identifier
+        // right before " = createReversedTrie(".
+        const nameMatch = text.slice(0, call.start).match(/([A-Za-z_$][\w$]*)\s*=\s*$/);
         const item = {
             file: rel,
+            name: nameMatch ? nameMatch[1] : null,
             kind: (call.exact ? 'exact trie' : 'trie'),
             bytes: createReversedTrie(call.list, call.exact),
         };
@@ -452,6 +461,71 @@ for (const item of items) {
 const hex = Array.from(blob)
     .map(b => b.toString(16).padStart(2, '0'))
     .join('');
+
+// ------------------------------------------------------------------
+// Write data-packing.log (the project root) - a human-readable map of
+// the blob, so the packed bytes can be inspected without decoding the
+// builds: the same hex stream (chunked at HEX_CHUNK, like in the
+// builds, without the JS syntax) broken up per section. When a
+// section starts in the middle of a chunk line, the hex of that line
+// is left-padded with dots (the same number as the characters the
+// previous section left on the line) so the columns stay aligned -
+// it is visually obvious that the line continues the same chunk.
+// The standard builds only: the Espruino variant ships the blob as
+// the raw .bin file and the log would describe a file that is not in
+// the build artifacts.
+// ------------------------------------------------------------------
+if (!ESPRUINO) {
+    const W = HEX_CHUNK;
+    const rule = '='.repeat(72);
+    const thin = '-'.repeat(72);
+    const logLines = [];
+
+    logLines.push(rule);
+    logLines.push('Data blob packing log');
+    logLines.push('Built: ' + new Date().toISOString().replace('T', ' ').replace(/\.\d+Z$/, ' UTC'));
+    logLines.push('Blob: ' + total + ' bytes (' + hex.length + ' hex characters)');
+    logLines.push('Sections: ' + items.length + '; hex chunk width: ' + W + ' characters');
+    logLines.push(rule);
+    logLines.push('');
+    logLines.push(thin);
+
+    let col = 0; // the position of the next character in the current line
+
+    for (const item of items) {
+        logLines.push((item.name ? item.name + ' ' : '') + item.kind);
+        logLines.push('  file: ' + item.file
+            + '   offset: ' + item.offset
+            + '   length: ' + item.bytes.length + ' bytes'
+            + ' (' + (item.bytes.length * 2) + ' hex characters)');
+
+        const h = Buffer.from(item.bytes).toString('hex');
+        let i = 0;
+
+        while (i < h.length) {
+            const take = W - col;
+            // The first line of the section, when it starts in the
+            // middle of a chunk line: left-pad with dots so the hex
+            // ends at the right edge, aligned with the other lines.
+            const prefix = (i === 0 && col > 0) ? '.'.repeat(col) : '';
+            const piece = h.slice(i, i + take);
+
+            logLines.push(prefix + piece);
+            i += piece.length;
+            col = (col + piece.length) % W;
+        }
+
+        logLines.push('');
+    }
+
+    logLines.push(thin);
+    logLines.push('Summary: ' + items.length + ' sections, ' + total + ' bytes, '
+        + hex.length + ' hex characters.');
+    logLines.push(rule);
+
+    fs.writeFileSync(path.join(HERE, '..', 'data-packing.log'), logLines.join('\n') + '\n');
+    console.log('data-packing.log: ' + items.length + ' sections, ' + total + ' bytes');
+}
 
 // ------------------------------------------------------------------
 // Pass 2: write settings/_data.js (the blob) and the _*.js modules
