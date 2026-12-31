@@ -51,13 +51,11 @@ const ESPRUINO = process.argv.includes('--espruino');
 // MuJS string access (charCodeAt, length) costs O(string length)
 // (each access allocates ~string-size temporaries that accumulate
 // until the GC runs), so the load-time decode (unpackHex) makes
-// ~blobBytes/2 such calls and its peak RSS is ~calls * chunk length:
+// ~blobBytes*2 such calls and its peak RSS is ~calls * chunk length:
 // measured with the ~10.7KB blob, mujs peak RSS is ~11.6MB with 512
 // chunks, ~7.8MB with 128 and ~6.8MB with 64 (a single 21.5k-char
-// string peaks at ~246MB). 128 is the chosen compromise: close to
-// the memory of 64 while the hex literal itself (and therefore the
-// gzip size) stays ~0.5KB smaller.
-const HEX_CHUNK = 128;
+// string peaks at ~246MB).
+const HEX_CHUNK = 64;
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(HERE, '..', 'src');
 const BLOB_NAME = 'russian-nouns-data.bin';
@@ -495,8 +493,8 @@ if (ESPRUINO) {
     );
 } else {
     dataLines.push(
-        '// The standard builds carry the blob as hex chunks (128',
-        '// chars; ASCII-only, so the 8-bit conversion for Espruino',
+        '// The standard builds carry the blob as hex chunks',
+        '// (ASCII-only, so the 8-bit conversion for Espruino',
         '// is a no-op for them) and decode them at load time.',
         'import { unpackHex } from "../utils/unpack.js";',
         '',

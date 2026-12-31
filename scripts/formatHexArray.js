@@ -7,8 +7,8 @@
  * by scripts/prebuildTries.js) ends up on one line of about 14k
  * characters (terser keeps the array literal together), and lines of
  * that length make text editors sluggish (xed stutters on them). By
- * default this splits the array into one line per chunk (128 chars;
- * see the HEX_CHUNK constant of the generator).
+ * default this splits the array into one line per chunk (see the
+ * HEX_CHUNK constant of the generator).
  *
  * The inserted line breaks shift the generated-line numbers for
  * everything after the blob line, so the source maps would no longer
